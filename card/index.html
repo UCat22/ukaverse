@@ -194,8 +194,8 @@ const p=open();
 if(!p){$('ask').textContent='这个链接好像没有复制完整，请对方再发一次。This link looks incomplete. Please ask for it again.';for(const i of['mine','send','play','card'])$(i).hidden=true}
 else{
  P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply';
- const T=en?{ask:hope?`${who} made a wish. What is yours for ${y}?`:`What do you want us to do together in ${y}?`,ph:hope?'My own wish for this year':'Something for the two of us',send:`Send it back to ${who}`,copy:'Copy my answer',play:'Play with music',stop:'Stop',hint:'Write yours and it appears on the card.',done:`Press and hold the card to save it or send it to ${who}.`,copied:`Copied. Paste it in your chat with ${who}. You can also press and hold the card to save it.`}
- :{ask:hope?`${who} 许好愿了。${y} 年，你自己的愿望是什么？`:`${y} 年，你想和 ${who} 一起做什么？`,ph:hope?'写下你自己的新年愿望':'写一件你想一起做的事',send:`发回给 ${who}`,copy:'复制我写的话',play:'播放动画和音乐',stop:'停止',hint:'写下来，就会出现在卡片上。',done:`长按卡片，可以存下来，也可以转发给 ${who}。`,copied:`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`};
+ const T=en?{ask:hope?`${who} made a wish. What is yours for ${y}?`:`What do you want us to do together in ${y}?`,ph:hope?'My own wish for this year':'Something for the two of us',send:`Send it back to ${who}`,copy:'Copy my answer',ok:'Copied ✓',play:'Play with music',stop:'Stop',hint:'Write yours and it appears on the card.',done:`Press and hold the card to save it or send it to ${who}.`,copied:`Copied. Paste it in your chat with ${who}. You can also press and hold the card to save it.`}
+ :{ask:hope?`${who} 许好愿了。${y} 年，你自己的愿望是什么？`:`${y} 年，你想和 ${who} 一起做什么？`,ph:hope?'写下你自己的新年愿望':'写一件你想一起做的事',send:`发回给 ${who}`,copy:'复制我写的话',ok:'复制好了 ✓',play:'播放动画和音乐',stop:'停止',hint:'写下来，就会出现在卡片上。',done:`长按卡片，可以存下来，也可以转发给 ${who}。`,copied:`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`};
  document.documentElement.lang=en?'en':'zh-CN';document.title=en?`A New Year card from ${who}`:`${who} 给你的新年贺卡`;
  $('ask').textContent=T.ask;$('wish').placeholder=T.ph;$('play').textContent=T.play;$('note').textContent=T.hint;
  const keep='card:'+location.hash.slice(1);try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
@@ -208,7 +208,9 @@ else{
  const ready=()=>{$('send').disabled=!p[key].trim();$('note').textContent=p[key].trim()?T.done:T.hint};
  $('wish').oninput=e=>{film?.stop();p[key]=e.target.value;try{localStorage.setItem(keep,p[key])}catch(e){}ready();$('send').disabled=true;clearTimeout(tm);tm=setTimeout(()=>draw().finally(()=>{$('send').disabled=!p[key].trim()}),250)};
  $('send').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
-  const t=p[key].trim();try{await navigator.clipboard.writeText(t);$('note').textContent=T.copied}catch(e){$('wish').select();$('note').textContent=document.execCommand('copy')?T.copied:T.done}};
+  const t=p[key].trim(),w=$('wish');w.select();w.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(!ok)try{ok=await Promise.race([navigator.clipboard.writeText(t).then(()=>true),new Promise(r=>setTimeout(r,1000,false))])}catch(e){}
+  $('note').textContent=ok?T.copied:T.done;if(ok){const b=$('send').textContent;$('send').textContent=T.ok;setTimeout(()=>$('send').textContent=b,2500)}};
  $('play').onclick=async()=>{if(film)return film.stop();$('play').textContent=T.stop;try{await play({...p})}catch(e){$('film').hidden=true;$('card').hidden=false}$('play').textContent=T.play};
  let late;document.fonts.addEventListener?.('loadingdone',()=>{clearTimeout(late);late=setTimeout(draw,200)});
  ready();draw().catch(()=>{$('note').textContent=en?'The card did not load. Please refresh.':'卡片没有画出来，请刷新试试。'});
