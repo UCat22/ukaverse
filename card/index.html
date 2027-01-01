@@ -133,8 +133,9 @@ const TRAIN=(()=>{const win=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height
  <path d="M612 78Q612 70 620 70H690C726 70 756 92 772 114Q779 126 766 126H620Q612 126 612 118Z" fill="#fbf0da"/><path d="M612 108H767L772 114Q774 117 774 117H612Z" fill="#e5432d"/><path d="M706 82H714Q732 86 744 99H706Z" fill="#a9d5d8"/><circle cx="757" cy="112" r="4.5" fill="#f4b52e"/>
  <rect x="626" y="79" width="34" height="25" rx="6" fill="#fbd07c"/><clipPath id="wn"><rect x="626" y="79" width="34" height="25" rx="6"/></clipPath><g clip-path="url(#wn)"><path d="M633 106V94Q633 81 644 81Q655 81 655 94V106Z" fill="#20263a"/><circle cx="645" cy="95" r="8" fill="#f0b48c"/><path d="M636 93Q640 84 654 91Q652 83 644 83Q636 84 636 93Z" fill="#20263a"/><path d="M643 97q3 3 6 .3" fill="none" stroke="#a03a28" stroke-width="1.5" stroke-linecap="round"/><circle cx="640.500" cy="97" r="1.8" fill="#e5432d" opacity=".55"/></g>${lit(671,24)}${wheels}`})();
 const RAIL=`<path d="M276 137H806" stroke="#f4b52e" stroke-width="4" stroke-linecap="round"/><path d="M276 144H806" stroke="#f4b52e" stroke-width="4" stroke-dasharray="10 18" opacity=".7"/>`,WIND='<path d="M284 84H318M296 100H322M278 116H316" stroke="#f6b3b4" stroke-width="5" stroke-linecap="round"/>';
+const small=b=>`<g transform="translate(94.7 17) scale(.825)">${b}</g>`;
 const hasTrain=p=>p.scene==='home'&&p.run==='1';
-function scene(p){const two=p.scene==='planet'||p.scene==='home',low=hasTrain(p),g=b=>`<g transform="${low?'translate(91.8 80) scale(.83)':'translate(64.8 0) scale(.88)'}">${b}</g>`;
+function scene(p){const two=p.scene==='planet'||p.scene==='home',low=hasTrain(p),g=b=>`<g transform="${low?'translate(118.8 130) scale(.78)':'translate(64.8 0) scale(.88)'}">${b}</g>`;
  if(two){const k=ART.cities[p.scene==='home'?'home':p.city],t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
   return{k,two,low,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${(p.act==='reunion'?table(p.fam,p.long):ART.acts[p.act][p.long]).replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
  const k=p.scene==='signal'?tint(ART.special.signal,p.bg):ART.special[p.scene];return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
@@ -172,7 +173,7 @@ async function layers(p){
  const hi=p.lang==='zh'?(to?to+'，':'')+'新年快乐！':p.lang==='en'?(to?to+', ':'')+'Happy New Year!':(to?to+'，':'')+'新年快乐 Happy New Year!';
  const all=hi+zh+en+p.quote+p.sign+p.wishZh+p.wishEn+p.reply+p.hopeZh+p.hopeEn+p.hopeReply+(PAIR[p.wishMode]?half(p,'a')+half(p,'b')+JSON.stringify(PAIR[p.wishMode]):'')+LABEL.join('')+'“”— ';
  const fonts=Promise.all([['400 40px "Uka Round"',all],['900 40px "Uka Display"',all+'0123456789STAYINTOUCHUKAVERSE'],['700 40px Caveat',all],['700 40px "Uka Hand"',all]].map(([f,t])=>document.fonts.load(f,t).catch(()=>0)));
- const q=scene(p),k=q.k,[sky,planet,people,rail,train]=await Promise.all([q.sky,q.planet,q.people,q.low&&wrapSvg('',RAIL),q.low&&wrapSvg('',WIND+TRAIN)].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
+ const q=scene(p),k=q.k,[sky,planet,people,rail,train]=await Promise.all([q.sky,q.planet,q.people,q.low&&wrapSvg('',small(RAIL)),q.low&&wrapSvg('',small(WIND+TRAIN))].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
  await Promise.race([fonts,new Promise(r=>setTimeout(r,5000))]);
  const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);if(q.low)return;const ax=62+x.measureText(p.year).width+22;
   x.strokeStyle=k.arrow;x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(ax,105);x.lineTo(ax+46,105);x.moveTo(ax+32,90);x.lineTo(ax+48,105);x.lineTo(ax+32,120);x.stroke()});
@@ -194,12 +195,12 @@ function frame(c,l,t){const still=t===Infinity,k=l.k,on=(img,from,dy=26)=>{if(!i
  c.fillStyle=k.sky;c.fillRect(0,0,W,H);
  if(l.sky){if(still)c.drawImage(l.sky,0,0,W,H);else{c.globalAlpha=ease((t-1.6)/.8)*(.72+.28*Math.sin(t*3.2));c.drawImage(l.sky,0,0,W,H);c.globalAlpha=1}}
  if(still)c.drawImage(l.planet,0,0,W,H);
- else if(l.two){const e=ease(t/2.6),z=.35+.65*e,cy=l.low?744:704;c.save();c.translate(540,cy);c.rotate(-(1-e)*4.2+Math.sin(t*1.1)*.012*e);c.scale(z,z);c.drawImage(l.planet,-540,-cy,W,H);c.restore()}
+ else if(l.two){const e=ease(t/2.6),z=.35+.65*e,cy=l.low?754:704;c.save();c.translate(540,cy);c.rotate(-(1-e)*4.2+Math.sin(t*1.1)*.012*e);c.scale(z,z);c.drawImage(l.planet,-540,-cy,W,H);c.restore()}
  else{const e=ease(t/2);c.globalAlpha=e;c.drawImage(l.planet,0,Math.sin(t*1.2)*6*e,W,H);c.globalAlpha=1}
- if(l.people){const e=still?1:ease((t-2.3)/.6);if(e>0){c.save();if(!still){const b=1+Math.sin(t*2.8)*.007;const py=l.low?835:800;c.translate(540,py);c.scale(e*b,e*b);c.translate(-540,-py)}c.drawImage(l.people,0,0,W,H);c.restore()}}
+ if(l.people){const e=still?1:ease((t-2.3)/.6);if(e>0){c.save();if(!still){const b=1+Math.sin(t*2.8)*.007;const py=l.low?839:800;c.translate(540,py);c.scale(e*b,e*b);c.translate(-540,-py)}c.drawImage(l.people,0,0,W,H);c.restore()}}
  if(!still)for(const[a,b,z,v,i]of DOTS){c.fillStyle=['#fbf0da','#f4b52e','#f6b3b4','#e5432d'][i%4];c.beginPath();c.arc(a+Math.sin(t*1.3+i)*22,(b+t*95*v)%(H+40)-20,z,0,7);c.fill()}
  if(l.train){on(l.rail,2.2,0);const u=t-2.4;if(u>0){ // it rushes through twice, then pulls up between the years and keeps humming
-   const dx=still?0:u<4.4?u/2.2%1*1120-560:-560*(1-ease((u-4.4)/1.6))+Math.sin(t*2.2)*5*ease((u-5.4)/1);c.save();c.beginPath();c.rect(268,40,546,112);c.clip();c.drawImage(l.train,dx,still?0:Math.sin(t*26)*1.1,W,H);c.restore()}}
+   const dx=still?0:u<4.4?u/2.2%1*1120-560:-560*(1-ease((u-4.4)/1.6))+Math.sin(t*2.2)*5*ease((u-5.4)/1);c.save();c.beginPath();c.rect(290,40,500,112);c.clip();c.drawImage(l.train,dx,still?0:Math.sin(t*26)*1.1,W,H);c.restore()}}
  on(l.top,2.6);on(l.stay,3.2);on(l.greet,3.9);on(l.msg,4.7);on(l.tick,6.2,90);on(l.foot,7);
  c.globalAlpha=.5;c.drawImage(grain,0,0,W,H);c.globalAlpha=1}
 async function paint(p){const l=await layers(p);frame(x0,l,Infinity);return new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(Error('blob')),'image/jpeg',.93))}
