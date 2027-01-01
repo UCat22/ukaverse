@@ -21,8 +21,7 @@ h1{font:400 28px/1.3 "Uka Display","Uka Round","PingFang SC",sans-serif;margin:0
 input{width:100%;font:inherit;font-size:18px;color:var(--ink);background:#fff;border:0;border-radius:12px;padding:14px}
 button{font:inherit;font-weight:700;min-height:50px;width:100%;margin-top:12px;border-radius:12px;border:2px solid var(--paper);background:none;color:var(--paper);cursor:pointer}
 #who{margin-bottom:12px}
-#style{margin-top:16px;font-size:15px}#style .lab,#style label{font-weight:700}#style [lang=en]{font-weight:400;opacity:.9}
-#bg{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}#bg button{width:44px;height:44px;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #ffffffb3}#bg button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px var(--gold)}
+#style{margin-top:16px;font-size:15px}#style label{font-weight:700}#style [lang=en]{font-weight:400;opacity:.9}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}select{display:block;width:100%;height:48px;margin-top:6px;font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:#fff;border:0;border-radius:12px;padding:0 10px}
 #send{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 button:disabled{opacity:.55}
@@ -43,7 +42,7 @@ dialog button{border-color:var(--ink);color:var(--ink);margin-top:10px}
 <div><img id="card" alt=""><canvas id="film" hidden></canvas></div>
 <section>
 <h1 id="ask"></h1>
-<div id="mine"><input id="who" maxlength="30" autocomplete="off" aria-label="你的名字 Your name" placeholder="你的名字 Your name" hidden><input id="wish" maxlength="40" autocomplete="off" aria-labelledby="ask"><div id="style" hidden><div class="lab" id="bgL">背景颜色 <span lang="en">Background</span></div><div id="bg" role="group" aria-labelledby="bgL"></div><div class="two"><label>你的样子 <span lang="en">Your look</span><select id="look"></select></label><label>你在哪里 <span lang="en">Your city</span><select id="city"></select></label></div></div></div>
+<div id="mine"><input id="who" maxlength="30" autocomplete="off" aria-label="你的名字 Your name" placeholder="你的名字 Your name" hidden><input id="wish" maxlength="40" autocomplete="off" aria-labelledby="ask"><div id="style" hidden><div class="two"><label>你的样子 <span lang="en">Your look</span><select id="look"></select></label><label>你在哪里 <span lang="en">Your city</span><select id="city"></select></label></div></div></div>
 <button id="send"></button>
 <button id="play"></button>
 <p id="note" role="status"></p>
@@ -125,9 +124,16 @@ function table(fam,long){const side='<g transform="translate(92 0) scale(-1 1)">
  const order=rest.length>2?[...rest.filter((_,q)=>q%2),...rest.filter((_,q)=>!(q%2)).reverse()]:rest;
  return order.map((k,q)=>facing(k,X[q],k==='k'?-28:rest.length===1?-24:-20-(q%2)*3)).join('')+`<g transform="translate(${-wide} 0)">${s0}</g><g transform="translate(${wide} 0)">${r}</g>`+a.slice(j).replace(/<path d="M-?\d+ -88q-6 -8 0 -16t0 -16"[^>]*>/g,'').replace('<g transform="translate(-4 8) scale(.92)">',gap.map(puff).join('')+'$&')}
 // the picture in three layers, so the video can move them separately: sky, planet, people
-// backgrounds for the long-distance card: [name, sky, ink, year and tick, arrow, star colours]; '' is the original blue
-const BG={'':['宝石蓝','#2c55b8'],g:['松绿','#1c7470','#fbf0da','#f4b52e','#f6b3b4'],p:['葡萄紫','#4b2b4f','#fbf0da','#f4b52e','#f6b3b4'],s:['天空蓝','#a9d5d8','#20263a','#c93524','#2c55b8',['#ffffff','#2c55b8','#c93524']],k:['蜜桃粉','#f6b3b4','#20263a','#c93524','#1c7470',['#ffffff','#1c7470','#c93524']],c:['奶油白','#fbf0da','#20263a','#c93524','#2c55b8',['#2c55b8','#f39a52','#c93524']]};
-const tint=(k,b)=>{const[,sky,ink,num,arrow,st]=BG[b]||BG[''];if(!ink)return k;const m=st&&{'#fbf0da':st[0],'#f6b3b4':st[1],'#f4b52e':st[2]};return{...k,sky,ink,num,arrow,top:m?k.top.replace(/#(?:fbf0da|f6b3b4|f4b52e)/g,c=>m[c]):k.top}};
+// backgrounds: [name, sky, ink, year and tick, arrow, star colours]; '' is the original blue
+const BG={'':['原来的颜色'],b:['宝石蓝','#2c55b8','#fbf0da','#f4b52e','#f6b3b4'],g:['松绿','#1c7470','#fbf0da','#f4b52e','#f6b3b4'],p:['葡萄紫','#4b2b4f','#fbf0da','#f4b52e','#f6b3b4'],s:['天空蓝','#a9d5d8','#20263a','#c93524','#2c55b8',['#ffffff','#2c55b8','#c93524']],k:['蜜桃粉','#f6b3b4','#20263a','#c93524','#1c7470',['#ffffff','#1c7470','#c93524']],c:['奶油白','#fbf0da','#20263a','#c93524','#2c55b8',['#2c55b8','#f39a52','#c93524']]};
+// each drawing leaves out colours that its planet or its light would sink into
+const SINK={nyc:'bg',nycnight:'bg',london:'g',shanghai:'bgc',beijing:'b',hongkong:'gc',tokyo:'bc',la:'g',sf:'c',other:'b',home:'g',light:'bskc'},base=p=>p.scene==='home'?ART.cities.home:p.scene==='planet'?ART.cities[p.city]:ART.special[p.scene],
+ shades=p=>{const k=base(p);return Object.keys(BG).filter(b=>!b||BG[b][1]!==k.sky&&BG[b][1]!==k.pl&&!(SINK[p.scene==='planet'?p.city:p.scene]||'').includes(b))},
+ mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const tint=p=>{const k=base(p),b=shades(p).includes(p.bg)?p.bg:'';if(!b)return k;const[,sky,ink,num,arrow,st]=BG[b],m=st?{'#fbf0da':st[0],'#f6b3b4':st[1],'#f4b52e':st[2]}:{};
+ if(p.scene!=='signal'){if(st)m['#fff']=st[0];else Object.assign(m,{'#2c55b8':'#f6b3b4','#1c7470':'#f6b3b4','#e5432d':'#f4b52e'});m[k.sky]=sky}
+ const far={'#f4b52e':'#dd9b22','#ef8a43':'#e07434','#20263a':'#343d5c','#4b2b4f':'#613a64'}[k.sky]; // the faint skyline behind a city
+ return{...k,sky,ink,num,arrow,top:k.top.replace(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/g,c=>m[c]||c),...(k.back&&far&&{back:k.back.replaceAll(far,st?mix(sky,'#20263a',.14):mix(sky,'#ffffff',.14))})}};
 // the train home, running between the two years; Uka looks out of the front car
 const TRAIN=(()=>{const win=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height="19" rx="5" fill="#20263a"/>`,lit=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height="19" rx="5" fill="#fbd07c"/>`,
  car=(x,c)=>`<path d="M${x} 78Q${x} 70 ${x+8} 70H${x+132}V126H${x+8}Q${x} 126 ${x} 118Z" fill="#fbf0da"/><path d="M${x} 108H${x+132}V117H${x}Z" fill="${c}"/>${[12,42,72,102].map((d,i)=>(i%2?win:lit)(x+d,22)).join('')}`,
@@ -160,9 +166,9 @@ function plane(c,k,u,t){const w=route(),n=Math.round(u*120),light=k.ink==='#2026
 const hasPlane=p=>p.scene==='signal'&&p.run==='1';
 const hasTrain=p=>p.scene==='home'&&p.run==='1';
 function scene(p){const two=p.scene==='planet'||p.scene==='home',low=hasTrain(p),g=b=>`<g transform="${low?'translate(118.8 130) scale(.78)':'translate(64.8 0) scale(.88)'}">${b}</g>`;
- if(two){const k=ART.cities[p.scene==='home'?'home':p.city],t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
+ if(two){const k=tint(p),t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
   return{k,two,low,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${(p.act==='reunion'?table(p.fam,p.long):ART.acts[p.act][p.long]).replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
- const k=p.scene==='signal'?tint(ART.special.signal,p.bg):ART.special[p.scene];
+ const k=tint(p);
  if(hasPlane(p)){const f=fine(p,k),h=b=>`<g transform="translate(96 82) scale(.82)">${b}</g>`;return{k,two,fly:true,sky:wrapSvg('',h(k.top)+f.sky),planet:wrapSvg(ART.defs+k.defs,h(f.body.replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
  return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
 function wrap(t,max){const out=[];for(const para of t.split('\n')){let l='';for(const w of para.match(/(?:[\p{Script=Latin}\d'’&-]+|[^\s])[，。！？、；：,.!?;:）)”]*|\s/gu)||['']){if(l&&x.measureText((l+w).trimEnd()).width>max){out.push(l.trimEnd());l=w.trim()?w:''}else l+=w}out.push(l.trimEnd())}return out}
@@ -279,7 +285,7 @@ function expand(bytes){const m=primed(),out=[];let a=0,z=0xffffffff,x=0,i=1;cons
 const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const b64=b=>{let s='',v=0,n=0;for(const c of b){v=v*256+c;n+=8;while(n>=6){n-=6;s+=B[v>>n&63];v&=(1<<n)-1}}return n?s+B[v<<6-n&63]:s},un=s=>{const o=[];let v=0,n=0;for(const c of s){const i=B.indexOf(c);if(i<0)throw Error('link');v=v*64+i;n+=6;if(n>=8){n-=8;o.push(v>>n&255);v&=(1<<n)-1}}return o};
 return{
- write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.scene==='signal'?o.bg||'':'',run:['home','signal'].includes(o.scene)?o.run||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
+ write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.bg||'',run:['home','signal'].includes(o.scene)?o.run||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
   let s=Object.entries(LIST).map(([k,l])=>Math.max(0,l.indexOf(q[k])).toString(36)).join('')+TEXT.map(k=>q[k]==null?'\x02':String(q[k]).replace(/[\x00-\x03]/g,'')||(k==='sign'&&q[k]==='\x03'?'\x03':'')).join('\x01').replace(/\x01+$/,'');
   if(+o.year!==2026)s+='\x04'+o.year;return'1'+b64(squeeze(s))},
  read(t){const[s,y]=expand(un(t.slice(1))).split('\x04'),o={year:+y||2026};Object.entries(LIST).forEach(([k,l],i)=>o[k]=l[parseInt(s[i],36)]);const v=s.slice(Object.keys(LIST).length).split('\x01');TEXT.forEach((k,i)=>o[k]=v[i]==='\x02'?null:v[i]||'');o.sign=o.sign===''?'Uka':o.sign==='\x03'?'':o.sign;
@@ -310,11 +316,9 @@ else{
  const keep='card:'+location.hash.slice(1);if(!full)try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
  let blob,id=0,tm,src='';
  $('wish').value=p[key];if(each){$('who').hidden=false;try{$('who').value=p.name=(localStorage.getItem(keep+':who')||'').slice(0,30)}catch(e){}}
- // on the long-distance card, people with the shared link also choose the colour and make the figure on the right their own
- if(each&&p.scene==='signal'){const save=()=>{try{localStorage.setItem(keep+':look',JSON.stringify([p.bg,p.long,p.city]))}catch(e){}film?.stop();clearTimeout(tm);$('send').disabled=true;draw().finally(()=>{$('send').disabled=empty()})};
-  try{const[a,b,c]=JSON.parse(localStorage.getItem(keep+':look'))||[];if(typeof a==='string'&&Object.hasOwn(BG,a))p.bg=a;if([0,1,2].includes(b))p.long=b;if(typeof c==='string'&&Object.hasOwn(CITY,c))p.city=c}catch(e){}
-  const EN={'':'Blue',g:'Green',p:'Purple',s:'Sky blue',k:'Pink',c:'Cream'},press=()=>[...$('bg').children].forEach(b=>b.setAttribute('aria-pressed',b.value===p.bg));
-  for(const[k,v]of Object.entries(BG)){const b=document.createElement('button');b.type='button';b.value=k;b.style.background=v[1];b.title=v[0]+' '+EN[k];b.setAttribute('aria-label',b.title);b.onclick=()=>{p.bg=k;press();save()};$('bg').append(b)}press();
+ // on the long-distance card, people with the shared link also make the figure on the right their own
+ if(each&&p.scene==='signal'){const save=()=>{try{localStorage.setItem(keep+':look',JSON.stringify(['',p.long,p.city]))}catch(e){}film?.stop();clearTimeout(tm);$('send').disabled=true;draw().finally(()=>{$('send').disabled=empty()})};
+  try{const[,b,c]=JSON.parse(localStorage.getItem(keep+':look'))||[];if([0,1,2].includes(b))p.long=b;if(typeof c==='string'&&Object.hasOwn(CITY,c))p.city=c}catch(e){}
   const pick=(i,o,v,set)=>{for(const[k,t]of o)$(i).add(new Option(t,k));$(i).value=v;$(i).onchange=e=>{set(e.target.value);save()}};
   pick('look',[[0,'男生 Boy'],[1,'长发 Long hair'],[2,'短发 Short hair']],p.long,v=>p.long=+v);
   const CE={nyc:'New York',nycbk:'Brooklyn',nycnight:'New York at night',paris:'Paris',london:'London',shanghai:'Shanghai',beijing:'Beijing',hongkong:'Hong Kong',tokyo:'Tokyo',la:'Los Angeles',sf:'San Francisco',other:'Somewhere else'};
