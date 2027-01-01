@@ -134,11 +134,34 @@ const TRAIN=(()=>{const win=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height
  <rect x="626" y="79" width="34" height="25" rx="6" fill="#fbd07c"/><clipPath id="wn"><rect x="626" y="79" width="34" height="25" rx="6"/></clipPath><g clip-path="url(#wn)"><path d="M633 106V94Q633 81 644 81Q655 81 655 94V106Z" fill="#20263a"/><circle cx="645" cy="95" r="8" fill="#f0b48c"/><path d="M636 93Q640 84 654 91Q652 83 644 83Q636 84 636 93Z" fill="#20263a"/><path d="M643 97q3 3 6 .3" fill="none" stroke="#a03a28" stroke-width="1.5" stroke-linecap="round"/><circle cx="640.500" cy="97" r="1.8" fill="#e5432d" opacity=".55"/></g>${lit(671,24)}${wheels}`})();
 const RAIL=`<path d="M276 137H806" stroke="#f4b52e" stroke-width="4" stroke-linecap="round"/><path d="M276 144H806" stroke="#f4b52e" stroke-width="4" stroke-dasharray="10 18" opacity=".7"/>`,WIND='<path d="M284 84H318M296 100H322M278 116H316" stroke="#f6b3b4" stroke-width="5" stroke-linecap="round"/>';
 const small=b=>`<g transform="translate(94.7 17) scale(.825)">${b}</g>`;
+// the finer long-distance card: two watch dials around the planets, constellations, and a paper plane between the years
+const dial=(x,y,R,ink)=>{let a='',b='';for(let i=0;i<96;i++){const t=i*Math.PI/48,c=Math.cos(t),n=Math.sin(t),q=(r,z)=>(x+c*r).toFixed(1)+' '+(y+n*r).toFixed(1),m=i%4?'a':'b',d=`M${q(R+14)}L${q(R+(i%4?20:28))}`;m==='a'?a+=d:b+=d}
+ return`<g fill="none" stroke="${ink}" stroke-linecap="round"><path d="${a}" stroke-width="1.6" opacity=".45"/><path d="${b}" stroke-width="2.6" opacity=".8"/><circle cx="${x}" cy="${y}" r="${R+40}" stroke-width="1.6" opacity=".5"/></g>`},
+ on=(x,y,R,deg)=>[x+Math.cos(deg*Math.PI/180)*R,y+Math.sin(deg*Math.PI/180)*R],stars=(pts,lines,ink,c)=>`<path d="${lines.map(([a,b])=>`M${pts[a]}L${pts[b]}`).join('')}" stroke="${ink}" stroke-width="1.8" opacity=".5" fill="none"/>`+pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?4:5.5}" fill="${c[i%c.length]}"/>`).join('');
+const FINE=k=>{const ink=k.ink,L=[322,722],C=[748,566],[mx,my]=on(...L,358,214),[sx,sy]=on(...C,370,-38),[tx,ty]=on(...C,370,38),[px,py]=on(...L,358,118),B=(x,y,f,z,inner)=>`<g transform="translate(${x} ${y}) scale(${f*z} ${z})"><path d="M-56 -34H56Q70 -34 70 -20V20Q70 34 56 34H-14L-38 58V34H-56Q-70 34 -70 20V-20Q-70 -34 -56 -34Z" fill="${inner}"/></g>`;
+ return{behind:dial(...L,318,ink)+dial(...C,330,ink)+`<circle cx="${mx}" cy="${my}" r="17" fill="#fbf0da"/><circle cx="${mx+7}" cy="${my-5}" r="14" fill="${k.sky}"/><circle cx="${sx}" cy="${sy}" r="13" fill="#f4b52e"/><circle cx="${sx}" cy="${sy}" r="21" fill="none" stroke="#f4b52e" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/><circle cx="${px}" cy="${py}" r="8" fill="#f6b3b4"/>
+  <g transform="translate(${tx} ${ty}) rotate(38) scale(.9)"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="#e5432d"/><path d="M-40 -9H-15V9H-40ZM15 -9H40V9H15Z" fill="#a9d5d8"/><path d="M-32 -9V9M-23 -9V9M23 -9V9M32 -9V9M-15 0H-11M11 0H15" stroke="#20263a" stroke-width="1.8"/><circle r="4.5" fill="#fbf0da"/></g>`,
+ // fine rims inside the two skies and rays round the sun
+ inside:`<g fill="none" stroke="#fbf0da"><circle cx="322" cy="722" r="302" stroke-width="1.6" opacity=".3"/><circle cx="748" cy="566" r="314" stroke-width="1.6" opacity=".55"/></g><path d="${[...Array(20)].map((_,i)=>{const d=i*18;return`M${on(890,392,84,d)}L${on(890,392,i%2?92:100,d)}`}).join('')}" stroke="#fbd07c" stroke-width="3" stroke-linecap="round"/>`,
+ talk:`<path d="M470 742Q520 800 574 742" fill="none" stroke="#fbf0da" stroke-width="3.5" stroke-dasharray=".1 11" stroke-linecap="round"/><path d="M522 716C512 700 490 704 492 722C494 738 512 746 522 756C532 746 550 738 552 722C554 704 532 700 522 716Z" fill="#fbf0da"/>`+B(486,624,-1,.74,'#fbf0da')+[-21,0,21].map(d=>`<circle cx="${486+d}" cy="624" r="6" fill="#20263a"/>`).join('')+B(566,520,-1,.74,'#20263a')+'<path d="M548 521L561 535L586 507" fill="none" stroke="#f4b52e" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>',
+ sky:stars([[74,236],[128,212],[176,246],[238,226],[296,262],[322,214],[270,190]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]],ink,[k.num,ink,k.arrow])+stars([[806,954],[760,912],[766,872],[798,864],[808,886],[822,864],[854,874],[856,914]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]],ink,[k.num,ink,k.arrow])}};
+const fine=(p,k)=>{const f=FINE(k),cut=(b,a,z,n)=>{const i=b.indexOf(a),j=b.indexOf(z,i);return i<0||j<0?b:b.slice(0,i)+n+b.slice(j)};let b=k.body[p.long];
+ b=cut(b,'<circle cx="435.7"','<ellipse cx="258" cy="934"',f.talk);b=cut(b,'<g transform="translate(258 846) rotate(-32)','<g transform="translate(258 846) rotate(-32)',f.inside);return{body:f.behind+b,sky:f.sky}};
+// the plane's path, as points along a loop
+let way;const route=()=>way??=(()=>{const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d','M290 120C352 142 424 132 458 102C486 76 466 48 440 58C412 70 428 120 492 124C572 128 620 106 690 84');const n=e.getTotalLength();return[...Array(121)].map((_,i)=>{const q=e.getPointAtLength(n*i/120);return[q.x,q.y]})})();
+function plane(c,k,u,t){const w=route(),n=Math.round(u*120),light=k.ink==='#20263a',[a,b,d]=light?['#e5432d','#b93322','#7f2117']:['#fff','#c4ccdf','#8b93b3'];c.save();c.fillStyle=k.arrow;
+ for(let i=0;i<n-10;i+=4){c.globalAlpha=.35+.65*i/120;c.beginPath();c.arc(w[i][0],w[i][1],3.2,0,7);c.fill()}c.globalAlpha=1;
+ const[x1,y1]=w[n],[x0,y0]=w[Math.max(0,n-4)],ang=n<4?.35:Math.atan2(y1-y0,x1-x0);c.translate(x1+14*u,y1+(t===Infinity?0:Math.sin(t*3)*3*u));c.rotate(ang);c.scale(1.12,1.12);
+ for(const[q,f]of[['M-46 -26L54 0L-46 30L-28 3Z',a],['M-28 3L54 0L-46 30Z',b],['M-28 3L-24 34L-10 13Z',d]]){c.fillStyle=f;c.fill(new Path2D(q))}
+ c.strokeStyle=light?'#fbf0da':'#e5432d';c.lineWidth=3;c.lineCap='round';c.stroke(new Path2D('M-36 -18L20 -4'));c.fillStyle='#f4b52e';c.fill(new Path2D('M-24 12L-16 20L-4 14L-12 7Z'));c.restore()}
+const hasPlane=p=>p.scene==='signal'&&p.run==='1';
 const hasTrain=p=>p.scene==='home'&&p.run==='1';
 function scene(p){const two=p.scene==='planet'||p.scene==='home',low=hasTrain(p),g=b=>`<g transform="${low?'translate(118.8 130) scale(.78)':'translate(64.8 0) scale(.88)'}">${b}</g>`;
  if(two){const k=ART.cities[p.scene==='home'?'home':p.city],t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
   return{k,two,low,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${(p.act==='reunion'?table(p.fam,p.long):ART.acts[p.act][p.long]).replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
- const k=p.scene==='signal'?tint(ART.special.signal,p.bg):ART.special[p.scene];return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
+ const k=p.scene==='signal'?tint(ART.special.signal,p.bg):ART.special[p.scene];
+ if(hasPlane(p)){const f=fine(p,k),h=b=>`<g transform="translate(96 82) scale(.82)">${b}</g>`;return{k,two,fly:true,sky:wrapSvg('',h(k.top)+f.sky),planet:wrapSvg(ART.defs+k.defs,h(f.body.replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
+ return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
 function wrap(t,max){const out=[];for(const para of t.split('\n')){let l='';for(const w of para.match(/(?:[\p{Script=Latin}\d'’&-]+|[^\s])[，。！？、；：,.!?;:）)”]*|\s/gu)||['']){if(l&&x.measureText((l+w).trimEnd()).width>max){out.push(l.trimEnd());l=w.trim()?w:''}else l+=w}out.push(l.trimEnd())}return out}
 function line(t,f,s,y,max){do x.font=f(s);while(x.measureText(t).width>max&&(s-=2)>18);x.fillText(t,540,y)}
 const LABEL=['新年，我想和你一起','In {n}, I want us to','新的一年，你想和我一起做什么？','What should we do together in {n}?','写好发回给我','Fill it in and send it back','我想和你一起','I want us to','你想和我一起','You want us to','约好了','It is a deal','我的新年愿望','My wish','你的新年愿望','Your wish','都会实现','Wishes made'];
@@ -175,7 +198,7 @@ async function layers(p){
  const fonts=Promise.all([['400 40px "Uka Round"',all],['900 40px "Uka Display"',all+'0123456789STAYINTOUCHUKAVERSE'],['700 40px Caveat',all],['700 40px "Uka Hand"',all]].map(([f,t])=>document.fonts.load(f,t).catch(()=>0)));
  const q=scene(p),k=q.k,[sky,planet,people,rail,train]=await Promise.all([q.sky,q.planet,q.people,q.low&&wrapSvg('',small(RAIL)),q.low&&wrapSvg('',small(WIND+TRAIN))].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
  await Promise.race([fonts,new Promise(r=>setTimeout(r,5000))]);
- const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);if(q.low)return;const ax=62+x.measureText(p.year).width+22;
+ const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);if(q.low||q.fly)return;const ax=62+x.measureText(p.year).width+22;
   x.strokeStyle=k.arrow;x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(ax,105);x.lineTo(ax+46,105);x.moveTo(ax+32,90);x.lineTo(ax+48,105);x.lineTo(ax+32,120);x.stroke()});
  const stay=sheet(()=>{x.textAlign='right';x.font=`900 80px ${FAT}`;x.fillStyle=k.num;x.fillText(+p.year+1,1018,132)});
  const tk=hasTicket(p),quote=p.scene==='light'&&p.quote.trim();
@@ -187,7 +210,7 @@ async function layers(p){
  const foot=sheet(()=>{x.fillStyle=k.ink;x.textAlign='left';if(p.sign.trim()){let z=46;do x.font=`700 ${z}px ${HAND}`;while(x.measureText('— '+p.sign.trim()).width>270&&--z>18);x.fillText('— '+p.sign.trim(),92,1412)}
   x.font=`900 27px ${FAT}`;const t='STAY IN TOUCH',w=x.measureText(t).width,l=540-(w+40)/2;x.fillText(t,l,1409);x.strokeStyle=k.num;x.lineWidth=6.5;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(l+w+14,1400);x.lineTo(l+w+23,1409);x.lineTo(l+w+41,1387);x.stroke();
   x.textAlign='right';x.font=`900 27px ${FAT}`;x.fillText('UKAVERSE',988,1409)});
- return{k,two:q.two,low:q.low,rail,train,sky,planet,people,top,stay,greet,msg,tick,foot}}
+ return{k,two:q.two,low:q.low,fly:q.fly,rail,train,sky,planet,people,top,stay,greet,msg,tick,foot}}
 // one frame; at t = Infinity everything is in place, which is the still card
 const ease=v=>1-(1-Math.min(1,Math.max(0,v)))**3;
 const DOTS=[...Array(44)].map((_,i)=>[(i*397)%W,(i*811)%H,4+i%4*2,.6+i%5*.18,i]);
@@ -201,7 +224,8 @@ function frame(c,l,t){const still=t===Infinity,k=l.k,on=(img,from,dy=26)=>{if(!i
  if(!still)for(const[a,b,z,v,i]of DOTS){c.fillStyle=['#fbf0da','#f4b52e','#f6b3b4','#e5432d'][i%4];c.beginPath();c.arc(a+Math.sin(t*1.3+i)*22,(b+t*95*v)%(H+40)-20,z,0,7);c.fill()}
  if(l.train){on(l.rail,2.2,0);const u=t-2.4;if(u>0){ // it rushes through twice, then pulls up between the years and keeps humming
    const dx=still?0:u<4.4?u/2.2%1*1120-560:-560*(1-ease((u-4.4)/1.6))+Math.sin(t*2.2)*5*ease((u-5.4)/1);c.save();c.beginPath();c.rect(290,40,500,112);c.clip();c.drawImage(l.train,dx,still?0:Math.sin(t*26)*1.1,W,H);c.restore()}}
- on(l.top,2.6);on(l.stay,3.2);on(l.greet,3.9);on(l.msg,4.7);on(l.tick,6.2,90);on(l.foot,7);
+ if(l.fly&&(still||t>2.4))plane(c,k,still?1:ease((t-2.4)/3.4),t);
+ on(l.top,still?0:l.fly?2:2.6);on(l.stay,3.2);on(l.greet,3.9);on(l.msg,4.7);on(l.tick,6.2,90);on(l.foot,7);
  c.globalAlpha=.5;c.drawImage(grain,0,0,W,H);c.globalAlpha=1}
 async function paint(p){const l=await layers(p);frame(x0,l,Infinity);return new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(Error('blob')),'image/jpeg',.93))}
 // Auld Lang Syne (traditional), played by a small synthesised music box
@@ -252,7 +276,7 @@ function expand(bytes){const m=primed(),out=[];let a=0,z=0xffffffff,x=0,i=1;cons
 const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const b64=b=>{let s='',v=0,n=0;for(const c of b){v=v*256+c;n+=8;while(n>=6){n-=6;s+=B[v>>n&63];v&=(1<<n)-1}}return n?s+B[v<<6-n&63]:s},un=s=>{const o=[];let v=0,n=0;for(const c of s){const i=B.indexOf(c);if(i<0)throw Error('link');v=v*64+i;n+=6;if(n>=8){n-=8;o.push(v>>n&255);v&=(1<<n)-1}}return o};
 return{
- write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.scene==='signal'?o.bg||'':'',run:o.scene==='home'?o.run||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
+ write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.scene==='signal'?o.bg||'':'',run:['home','signal'].includes(o.scene)?o.run||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
   let s=Object.entries(LIST).map(([k,l])=>Math.max(0,l.indexOf(q[k])).toString(36)).join('')+TEXT.map(k=>q[k]==null?'\x02':String(q[k]).replace(/[\x00-\x03]/g,'')||(k==='sign'&&q[k]==='\x03'?'\x03':'')).join('\x01').replace(/\x01+$/,'');
   if(+o.year!==2026)s+='\x04'+o.year;return'1'+b64(squeeze(s))},
  read(t){const[s,y]=expand(un(t.slice(1))).split('\x04'),o={year:+y||2026};Object.entries(LIST).forEach(([k,l],i)=>o[k]=l[parseInt(s[i],36)]);const v=s.slice(Object.keys(LIST).length).split('\x01');TEXT.forEach((k,i)=>o[k]=v[i]==='\x02'?null:v[i]||'');o.sign=o.sign===''?'Uka':o.sign==='\x03'?'':o.sign;
