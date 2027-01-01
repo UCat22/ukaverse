@@ -90,11 +90,11 @@ const HAIR={ink:['黑发','#20263a'],brown:['棕发','#7a3b22'],gold:['金发','
 const LONG={0:'男生',1:'女生长发',2:'女生短发'},LANG={zh:'中文',en:'English',both:'中英对照'};
 const CITY=Object.fromEntries(Object.entries(ART.cities).filter(([k])=>k!=='home').map(([k,v])=>[k,v.label||v.zh||'其他城市']));
 const now=new Date(),YEAR=now.getMonth()>8?now.getFullYear():now.getFullYear()-1;
-const fresh=(o={})=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:'',sign:P[S]?.sign??'Uka',rel:'old',scene:'planet',city:'nyc',ownZh:'',ownEn:'',act:'dinner',quote:'',long:0,fam:'',bg:'',hair:'brown',lang:'zh',zh:null,en:null,wishMode:'duo',wishZh:'',wishEn:'',reply:'',hopeZh:'',hopeEn:'',hopeReply:'',pair:{},year:YEAR,...o});
+const fresh=(o={})=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:'',sign:P[S]?.sign??'Uka',rel:'old',scene:'planet',city:'nyc',ownZh:'',ownEn:'',act:'dinner',quote:'',long:0,fam:'',bg:'',run:'',hair:'brown',lang:'zh',zh:null,en:null,wishMode:'duo',wishZh:'',wishEn:'',reply:'',hopeZh:'',hopeEn:'',hopeReply:'',pair:{},year:YEAR,...o});
 let P=[],S=0;
 const cur=()=>P[S];
 const has=(o,k,d)=>Object.hasOwn(o,k)?k:d;
-const clean=o=>{const p={...fresh(),...o};p.rel=has(REL,p.rel,'old');p.scene=has(SCENE,p.scene,'planet');p.city=has(CITY,p.city,'other');p.act=has(ACT,p.act,'dinner');p.hair=has(HAIR,p.hair,'brown');p.lang=has(LANG,p.lang,'zh');if(p.scene==='home'&&p.act==='dinner')p.act='reunion';p.wishMode=has(MODE,p.wishMode,'mine');if(p.wishMode==='thanks')p.wishMode='cheers';if(!p.pair||typeof p.pair!=='object')p.pair={};p.fam=[...new Set(typeof p.fam==='string'?p.fam:'')].filter(c=>KIN[c]).slice(0,5).join('');p.bg=typeof p.bg==='string'&&Object.hasOwn(BG,p.bg)?p.bg:'';p.long=[0,1,2].includes(+p.long)?+p.long:0;return p};
+const clean=o=>{const p={...fresh(),...o};p.rel=has(REL,p.rel,'old');p.scene=has(SCENE,p.scene,'planet');p.city=has(CITY,p.city,'other');p.act=has(ACT,p.act,'dinner');p.hair=has(HAIR,p.hair,'brown');p.lang=has(LANG,p.lang,'zh');if(p.scene==='home'&&p.act==='dinner')p.act='reunion';p.wishMode=has(MODE,p.wishMode,'mine');if(p.wishMode==='thanks')p.wishMode='cheers';if(!p.pair||typeof p.pair!=='object')p.pair={};p.fam=[...new Set(typeof p.fam==='string'?p.fam:'')].filter(c=>KIN[c]).slice(0,5).join('');p.run=p.run==='1'?'1':'';p.bg=typeof p.bg==='string'&&Object.hasOwn(BG,p.bg)?p.bg:'';p.long=[0,1,2].includes(+p.long)?+p.long:0;return p};
 function auto(p,l){const i=l==='zh'?1:2,R=REL[p.rel][l==='zh'?3:4],C=ART.cities[p.city],c=p.city==='other'?(l==='zh'?p.ownZh||p.ownEn||'那座城市':p.ownEn||p.ownZh||'that city'):C[l];
  return((p.scene==='planet'?(p.rel==='meet'?['','在{c}，我们遇见了。','We met in {c}.']:ACT[p.act])[i].replace('{c}',()=>c)+'\n':'')+R).replace('{y}',p.year)}
 const words=(p,l)=>p[l]??auto(p,l);
@@ -125,9 +125,18 @@ function table(fam,long){const side='<g transform="translate(92 0) scale(-1 1)">
 // backgrounds for the long-distance card: [name, sky, ink, year and tick, arrow, star colours]; '' is the original blue
 const BG={'':['宝石蓝','#2c55b8'],g:['松绿','#1c7470','#fbf0da','#f4b52e','#f6b3b4'],p:['葡萄紫','#4b2b4f','#fbf0da','#f4b52e','#f6b3b4'],s:['天空蓝','#a9d5d8','#20263a','#c93524','#2c55b8',['#ffffff','#2c55b8','#c93524']],k:['蜜桃粉','#f6b3b4','#20263a','#c93524','#1c7470',['#ffffff','#1c7470','#c93524']],c:['奶油白','#fbf0da','#20263a','#c93524','#2c55b8',['#2c55b8','#f39a52','#c93524']]};
 const tint=(k,b)=>{const[,sky,ink,num,arrow,st]=BG[b]||BG[''];if(!ink)return k;const m=st&&{'#fbf0da':st[0],'#f6b3b4':st[1],'#f4b52e':st[2]};return{...k,sky,ink,num,arrow,top:m?k.top.replace(/#(?:fbf0da|f6b3b4|f4b52e)/g,c=>m[c]):k.top}};
-function scene(p){const two=p.scene==='planet'||p.scene==='home',g=b=>`<g transform="translate(64.8 0) scale(.88)">${b}</g>`;
+// the train home, running between the two years; Uka looks out of the front car
+const TRAIN=(()=>{const win=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height="19" rx="5" fill="#20263a"/>`,lit=(x,w=24)=>`<rect x="${x}" y="82" width="${w}" height="19" rx="5" fill="#fbd07c"/>`,
+ car=(x,c)=>`<path d="M${x} 78Q${x} 70 ${x+8} 70H${x+132}V126H${x+8}Q${x} 126 ${x} 118Z" fill="#fbf0da"/><path d="M${x} 108H${x+132}V117H${x}Z" fill="${c}"/>${[12,42,72,102].map((d,i)=>(i%2?win:lit)(x+d,22)).join('')}`,
+ wheels=[348,376,442,470,498,526,592,620,654,690].map(x=>`<circle cx="${x}" cy="128" r="6" fill="#20263a"/><circle cx="${x}" cy="128" r="2.2" fill="#fbf0da"/>`).join('');
+ return`<path d="M462 82H474V120H462ZM602 82H618V120H602Z" fill="#20263a"/><path d="M380 70L392 60H420M540 70L552 60H580" fill="none" stroke="#f6b3b4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${car(332,'#e5432d')}${car(472,'#e5432d')}
+ <path d="M612 78Q612 70 620 70H690C726 70 756 92 772 114Q779 126 766 126H620Q612 126 612 118Z" fill="#fbf0da"/><path d="M612 108H767L772 114Q774 117 774 117H612Z" fill="#e5432d"/><path d="M706 82H714Q732 86 744 99H706Z" fill="#a9d5d8"/><circle cx="757" cy="112" r="4.5" fill="#f4b52e"/>
+ <rect x="626" y="79" width="34" height="25" rx="6" fill="#fbd07c"/><clipPath id="wn"><rect x="626" y="79" width="34" height="25" rx="6"/></clipPath><g clip-path="url(#wn)"><path d="M633 106V94Q633 81 644 81Q655 81 655 94V106Z" fill="#20263a"/><circle cx="645" cy="95" r="8" fill="#f0b48c"/><path d="M636 93Q640 84 654 91Q652 83 644 83Q636 84 636 93Z" fill="#20263a"/><path d="M643 97q3 3 6 .3" fill="none" stroke="#a03a28" stroke-width="1.5" stroke-linecap="round"/><circle cx="640.500" cy="97" r="1.8" fill="#e5432d" opacity=".55"/></g>${lit(671,24)}${wheels}`})();
+const RAIL=`<path d="M276 137H806" stroke="#f4b52e" stroke-width="4" stroke-linecap="round"/><path d="M276 144H806" stroke="#f4b52e" stroke-width="4" stroke-dasharray="10 18" opacity=".7"/>`,WIND='<path d="M284 84H318M296 100H322M278 116H316" stroke="#f6b3b4" stroke-width="5" stroke-linecap="round"/>';
+const hasTrain=p=>p.scene==='home'&&p.run==='1';
+function scene(p){const two=p.scene==='planet'||p.scene==='home',low=hasTrain(p),g=b=>`<g transform="${low?'translate(91.8 80) scale(.83)':'translate(64.8 0) scale(.88)'}">${b}</g>`;
  if(two){const k=ART.cities[p.scene==='home'?'home':p.city],t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
-  return{k,two,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${(p.act==='reunion'?table(p.fam,p.long):ART.acts[p.act][p.long]).replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
+  return{k,two,low,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${(p.act==='reunion'?table(p.fam,p.long):ART.acts[p.act][p.long]).replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
  const k=p.scene==='signal'?tint(ART.special.signal,p.bg):ART.special[p.scene];return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
 function wrap(t,max){const out=[];for(const para of t.split('\n')){let l='';for(const w of para.match(/(?:[\p{Script=Latin}\d'’&-]+|[^\s])[，。！？、；：,.!?;:）)”]*|\s/gu)||['']){if(l&&x.measureText((l+w).trimEnd()).width>max){out.push(l.trimEnd());l=w.trim()?w:''}else l+=w}out.push(l.trimEnd())}return out}
 function line(t,f,s,y,max){do x.font=f(s);while(x.measureText(t).width>max&&(s-=2)>18);x.fillText(t,540,y)}
@@ -163,9 +172,9 @@ async function layers(p){
  const hi=p.lang==='zh'?(to?to+'，':'')+'新年快乐！':p.lang==='en'?(to?to+', ':'')+'Happy New Year!':(to?to+'，':'')+'新年快乐 Happy New Year!';
  const all=hi+zh+en+p.quote+p.sign+p.wishZh+p.wishEn+p.reply+p.hopeZh+p.hopeEn+p.hopeReply+(PAIR[p.wishMode]?half(p,'a')+half(p,'b')+JSON.stringify(PAIR[p.wishMode]):'')+LABEL.join('')+'“”— ';
  const fonts=Promise.all([['400 40px "Uka Round"',all],['900 40px "Uka Display"',all+'0123456789STAYINTOUCHUKAVERSE'],['700 40px Caveat',all],['700 40px "Uka Hand"',all]].map(([f,t])=>document.fonts.load(f,t).catch(()=>0)));
- const q=scene(p),k=q.k,[sky,planet,people]=await Promise.all([q.sky,q.planet,q.people].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
+ const q=scene(p),k=q.k,[sky,planet,people,rail,train]=await Promise.all([q.sky,q.planet,q.people,q.low&&wrapSvg('',RAIL),q.low&&wrapSvg('',WIND+TRAIN)].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
  await Promise.race([fonts,new Promise(r=>setTimeout(r,5000))]);
- const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);const ax=62+x.measureText(p.year).width+22;
+ const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);if(q.low)return;const ax=62+x.measureText(p.year).width+22;
   x.strokeStyle=k.arrow;x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(ax,105);x.lineTo(ax+46,105);x.moveTo(ax+32,90);x.lineTo(ax+48,105);x.lineTo(ax+32,120);x.stroke()});
  const stay=sheet(()=>{x.textAlign='right';x.font=`900 80px ${FAT}`;x.fillStyle=k.num;x.fillText(+p.year+1,1018,132)});
  const tk=hasTicket(p),quote=p.scene==='light'&&p.quote.trim();
@@ -177,7 +186,7 @@ async function layers(p){
  const foot=sheet(()=>{x.fillStyle=k.ink;x.textAlign='left';if(p.sign.trim()){let z=46;do x.font=`700 ${z}px ${HAND}`;while(x.measureText('— '+p.sign.trim()).width>270&&--z>18);x.fillText('— '+p.sign.trim(),92,1412)}
   x.font=`900 27px ${FAT}`;const t='STAY IN TOUCH',w=x.measureText(t).width,l=540-(w+40)/2;x.fillText(t,l,1409);x.strokeStyle=k.num;x.lineWidth=6.5;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(l+w+14,1400);x.lineTo(l+w+23,1409);x.lineTo(l+w+41,1387);x.stroke();
   x.textAlign='right';x.font=`900 27px ${FAT}`;x.fillText('UKAVERSE',988,1409)});
- return{k,two:q.two,sky,planet,people,top,stay,greet,msg,tick,foot}}
+ return{k,two:q.two,low:q.low,rail,train,sky,planet,people,top,stay,greet,msg,tick,foot}}
 // one frame; at t = Infinity everything is in place, which is the still card
 const ease=v=>1-(1-Math.min(1,Math.max(0,v)))**3;
 const DOTS=[...Array(44)].map((_,i)=>[(i*397)%W,(i*811)%H,4+i%4*2,.6+i%5*.18,i]);
@@ -185,10 +194,12 @@ function frame(c,l,t){const still=t===Infinity,k=l.k,on=(img,from,dy=26)=>{if(!i
  c.fillStyle=k.sky;c.fillRect(0,0,W,H);
  if(l.sky){if(still)c.drawImage(l.sky,0,0,W,H);else{c.globalAlpha=ease((t-1.6)/.8)*(.72+.28*Math.sin(t*3.2));c.drawImage(l.sky,0,0,W,H);c.globalAlpha=1}}
  if(still)c.drawImage(l.planet,0,0,W,H);
- else if(l.two){const e=ease(t/2.6),z=.35+.65*e,cy=704;c.save();c.translate(540,cy);c.rotate(-(1-e)*4.2+Math.sin(t*1.1)*.012*e);c.scale(z,z);c.drawImage(l.planet,-540,-cy,W,H);c.restore()}
+ else if(l.two){const e=ease(t/2.6),z=.35+.65*e,cy=l.low?744:704;c.save();c.translate(540,cy);c.rotate(-(1-e)*4.2+Math.sin(t*1.1)*.012*e);c.scale(z,z);c.drawImage(l.planet,-540,-cy,W,H);c.restore()}
  else{const e=ease(t/2);c.globalAlpha=e;c.drawImage(l.planet,0,Math.sin(t*1.2)*6*e,W,H);c.globalAlpha=1}
- if(l.people){const e=still?1:ease((t-2.3)/.6);if(e>0){c.save();if(!still){const b=1+Math.sin(t*2.8)*.007;c.translate(540,800);c.scale(e*b,e*b);c.translate(-540,-800)}c.drawImage(l.people,0,0,W,H);c.restore()}}
+ if(l.people){const e=still?1:ease((t-2.3)/.6);if(e>0){c.save();if(!still){const b=1+Math.sin(t*2.8)*.007;const py=l.low?835:800;c.translate(540,py);c.scale(e*b,e*b);c.translate(-540,-py)}c.drawImage(l.people,0,0,W,H);c.restore()}}
  if(!still)for(const[a,b,z,v,i]of DOTS){c.fillStyle=['#fbf0da','#f4b52e','#f6b3b4','#e5432d'][i%4];c.beginPath();c.arc(a+Math.sin(t*1.3+i)*22,(b+t*95*v)%(H+40)-20,z,0,7);c.fill()}
+ if(l.train){on(l.rail,2.2,0);const u=t-2.4;if(u>0){ // it rushes through twice, then pulls up between the years and keeps humming
+   const dx=still?0:u<4.4?u/2.2%1*1120-560:-560*(1-ease((u-4.4)/1.6))+Math.sin(t*2.2)*5*ease((u-5.4)/1);c.save();c.beginPath();c.rect(268,40,546,112);c.clip();c.drawImage(l.train,dx,still?0:Math.sin(t*26)*1.1,W,H);c.restore()}}
  on(l.top,2.6);on(l.stay,3.2);on(l.greet,3.9);on(l.msg,4.7);on(l.tick,6.2,90);on(l.foot,7);
  c.globalAlpha=.5;c.drawImage(grain,0,0,W,H);c.globalAlpha=1}
 async function paint(p){const l=await layers(p);frame(x0,l,Infinity);return new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(Error('blob')),'image/jpeg',.93))}
@@ -214,7 +225,7 @@ const say=()=>{};
 // Short links: one card's words, squeezed by a small text predictor that has already read PRIME.
 // Links in the wild depend on every number, list and letter here: to change any, add a new version instead.
 const PACK=(()=>{
-const LIST={rel:['old','fresh','family','kin','net','meet','work','spark','lost'],scene:['planet','home','signal','light'],city:['nyc','nycbk','nycnight','paris','london','shanghai','beijing','hongkong','tokyo','la','sf','other'],act:['dinner','reunion','hotpot','coffee','shop','talk','work','travel'],long:[0,1,2],hair:['ink','brown','gold','grey'],lang:['both','zh','en'],wishMode:['duo','hope','ask']},TEXT=['name','zh','en','wishZh','wishEn','sign','ownZh','ownEn','quote','reply','fam','bg']; // new words may only be added at the end
+const LIST={rel:['old','fresh','family','kin','net','meet','work','spark','lost'],scene:['planet','home','signal','light'],city:['nyc','nycbk','nycnight','paris','london','shanghai','beijing','hongkong','tokyo','la','sf','other'],act:['dinner','reunion','hotpot','coffee','shop','talk','work','travel'],long:[0,1,2],hair:['ink','brown','gold','grey'],lang:['both','zh','en'],wishMode:['duo','hope','ask']},TEXT=['name','zh','en','wishZh','wishEn','sign','ownZh','ownEn','quote','reply','fam','bg','run']; // new words may only be added at the end
 const PRIME="00201000Lily\x01新的一年，我们都要开开心心、平平安安，越来越好！\x01Here's to a new year where we're all happy, healthy and doing what we love!\x01去一座没去过的城市\x01visit a city new to us both\x0000000000Sam\x01很开心今年认识你，谢谢你一直以来的陪伴和鼓励，希望2027年我们继续一起加油，心想事成，身体健康！\x01I'm so glad I got to know you this year. Thank you for being so kind and for always having my back. I hope 2027 is even better for both of us, and that we keep growing together!\x01好好见一面\x01finally meet up\x0000706000Chen\x01在纽约，我们聊了好多好多，一起吃了好多顿饭，一起度过了美好的时光。新年快乐，愿你一切顺利，幸福快乐 😊\x01In New York, we talked about so many things and shared so many good meals together. Happy New Year! Wishing you all the best, always 💛\x01试一家新餐厅\x01try a new restaurant\x0000010002Alex\x01\x02\x01I’m so happy we met. Let’s make this year a good one, and let's keep in touch!\x01\x01build something together\x0000a05010Mia\x01谢谢你给我的建议，认识你真的很幸运，新的一年我们继续做更多有意思的事情，去看更大的世界，去旅行，去拍照，一起成长，一起努力！！\x01Thank you for all the wonderful times we shared, for your advice and for everything you taught me. So excited for what we will do and explore next year!! Can't wait to see you again.\x01看一场展\x01see an exhibition\x0000200011Ken\x01\x02\x01\x02\x01多去没去过的地方\x01go somewhere new, often\x0000000011Jo\x01\x02\x01\x02\x01学一样新东西\x01learn something new\x00一起做个项目\x01看一场演唱会\x01go to a concert\x01拍一张合照\x01take a photo together\x01好好睡觉\x01sleep well\x01做出一件自己的作品\x01make something of my own\x01多陪陪家人\x01more time with family\x01更勇敢一点\x01be a little braver\x00";
 const T=[1,2,3,6,10,16,27,45,73,120,194,310,488,747,1101,1546,2047,2549,2994,3348,3607,3785,3901,3975,4022,4050,4068,4079,4085,4089,4092,4093,4094],squash=d=>{if(d>2047)return 4095;if(d<-2047)return 0;const w=d&127,i=(d>>7)+16;return(T[i]*(128-w)+T[i+1]*w+64)>>7};
 const ST=new Int32Array(4096);{let k=0;for(let x=-2047;x<=2047;x++){const v=squash(x);for(let i=k;i<=v;i++)ST[i]=x;k=Math.max(k,v+1)}for(let i=k;i<4096;i++)ST[i]=2047}
@@ -240,7 +251,7 @@ function expand(bytes){const m=primed(),out=[];let a=0,z=0xffffffff,x=0,i=1;cons
 const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const b64=b=>{let s='',v=0,n=0;for(const c of b){v=v*256+c;n+=8;while(n>=6){n-=6;s+=B[v>>n&63];v&=(1<<n)-1}}return n?s+B[v<<6-n&63]:s},un=s=>{const o=[];let v=0,n=0;for(const c of s){const i=B.indexOf(c);if(i<0)throw Error('link');v=v*64+i;n+=6;if(n>=8){n-=8;o.push(v>>n&255);v&=(1<<n)-1}}return o};
 return{
- write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.scene==='signal'?o.bg||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
+ write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,fam:['planet','home'].includes(o.scene)&&o.act==='reunion'?o.fam:'',bg:o.scene==='signal'?o.bg||'':'',run:o.scene==='home'?o.run||'':'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
   let s=Object.entries(LIST).map(([k,l])=>Math.max(0,l.indexOf(q[k])).toString(36)).join('')+TEXT.map(k=>q[k]==null?'\x02':String(q[k]).replace(/[\x00-\x03]/g,'')||(k==='sign'&&q[k]==='\x03'?'\x03':'')).join('\x01').replace(/\x01+$/,'');
   if(+o.year!==2026)s+='\x04'+o.year;return'1'+b64(squeeze(s))},
  read(t){const[s,y]=expand(un(t.slice(1))).split('\x04'),o={year:+y||2026};Object.entries(LIST).forEach(([k,l],i)=>o[k]=l[parseInt(s[i],36)]);const v=s.slice(Object.keys(LIST).length).split('\x01');TEXT.forEach((k,i)=>o[k]=v[i]==='\x02'?null:v[i]||'');o.sign=o.sign===''?'Uka':o.sign==='\x03'?'':o.sign;
@@ -248,7 +259,7 @@ return{
 })();
 // the whole card travels in the link after #, which browsers never send to the server
 function open(){try{const t=location.hash.slice(1),b=t[0]==='1'?'':atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),o=!b?PACK.read(t):JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),q=fresh({sign:'Uka'});
- const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40,reply:40,hopeReply:40,fam:7,bg:1};
+ const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40,reply:40,hopeReply:40,fam:7,bg:1,run:1};
  for(const[k,n]of Object.entries(MAX))if(typeof o[k]==='string')q[k]=o[k].slice(0,n);
  for(const k of['rel','scene','city','act','hair','lang','wishMode','long'])if(['string','number'].includes(typeof o[k]))q[k]=o[k];
  if(+o.year>=2000&&+o.year<=2099)q.year=+o.year;
