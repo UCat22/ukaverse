@@ -26,6 +26,12 @@ button:disabled{opacity:.55}
 p{margin:12px 0 0}
 h1 span,p span{display:block}h1 span+span{font-size:.68em;line-height:1.35;margin-top:6px}button span+span{margin-left:.5em}p span+span{opacity:.85;font-size:16px}
 @media(max-width:680px){main{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;padding-top:12px}h1{font-size:24px}}
+dialog{border:0;border-radius:18px;padding:18px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--paper);color:var(--ink);text-align:center}
+dialog::backdrop{background:#20263ad9}
+dialog h2{font:400 23px/1.3 "Uka Display","Uka Round","PingFang SC",sans-serif;margin:0 0 12px}dialog h2 span,dialog p span{display:block}dialog h2 span+span{font-size:.72em;margin-top:4px}
+#final{display:block;width:auto;max-width:100%;height:auto;max-height:52dvh;margin:auto;border-radius:10px;-webkit-touch-callout:default}
+dialog button{border-color:var(--ink);color:var(--ink);margin-top:10px}
+#get{background:#c93524;border-color:#c93524;color:#fff}
 </style>
 </head>
 <body>
@@ -39,6 +45,7 @@ h1 span,p span{display:block}h1 span+span{font-size:.68em;line-height:1.35;margi
 <p id="note" role="status"></p>
 </section>
 </main>
+<dialog id="done" aria-labelledby="doneT"><h2 id="doneT"></h2><img id="final" alt=""><p id="how" role="status"></p><button id="get"></button><button id="copyIt"></button><button id="back"></button></dialog>
 <script src="art.js"></script>
 <script>
 {
@@ -232,26 +239,30 @@ else{
  P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply';
 // every line on the page comes in Chinese and English; the card itself keeps the language Uka chose
  const T={ask:hope?[`${who} 许好愿了。${y} 年，你自己的愿望是什么？`,`${who} made a wish. What is yours for ${y}?`]:[`${y} 年，你想和 ${who} 一起做什么？`,`What do you want us to do together in ${y}?`],ph:hope?'你自己的愿望 Your own wish':'一件想一起做的事 Something for us',
-  send:[`发回给 ${who}`,`Send to ${who}`],copy:['复制我写的话','Copy my answer'],ok:['复制好了 ✓','Copied ✓'],play:['播放动画和音乐','Play with music'],stop:['停止','Stop'],
+  send:['保存祝福','Save the card'],doneT:['写好啦！保存下来，发回给 '+who+' 吧',`All done! Save it and send it back to ${who}`],hold:['长按上面的卡片，保存到相册，或直接转发给 '+who,`Press and hold the card to save it or forward it to ${who}`],get:['下载图片','Download'],share:['保存或发送','Save or send'],got:['下载好了，去聊天里发给 '+who+' 吧',`Downloaded. Now send it to ${who} in your chat`],back:['再改一下','Edit'],hint2:['点下面的按钮存成图片，再发给 '+who,`Download it below, then send it to ${who}`],copy:['复制我写的话','Copy my answer'],ok:['复制好了 ✓','Copied ✓'],play:['播放动画和音乐','Play with music'],stop:['停止','Stop'],
   hint:[`写下来，就会出现在卡片上，然后发回给 ${who}。`,`Write yours and it appears on the card. Then send it back to ${who}.`],
-  done:[`长按卡片，可以存下来，也可以转发给 ${who}。`,`Press and hold the card to save it or send it to ${who}.`],
-  copied:[`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`,`Copied. Paste it in your chat with ${who}. Press and hold the card to save it.`]};
+  done:['写好了就点“保存祝福”。','When you are happy with it, tap Save the card.'],
+  copied:[`复制好了，回到聊天里粘贴给 ${who}。`,`Copied. Paste it in your chat with ${who}.`]};
  const put=(i,t)=>{const e=$(i);e.textContent='';t.forEach((v,n)=>{const c=document.createElement('span');c.lang=n?'en':'zh-CN';c.textContent=v;e.append(c)})};
  document.title=`${who} 给你的新年贺卡 A New Year card from ${who}`;
  put('ask',T.ask);$('wish').placeholder=T.ph;put('play',T.play);put('note',T.hint);
  const keep='card:'+location.hash.slice(1);try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
  $('wish').value=p[key];
- let blob,id=0,tm;
- async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=r.result};r.readAsDataURL(b);$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
+ let blob,id=0,tm,src='';
+ async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;await new Promise(ok=>{const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=src=r.result;ok()};r.readAsDataURL(b)});$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
  const file=()=>new File([blob],'New Year card.jpg',{type:'image/jpeg'});
  let can=false;try{can=!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch(e){}
- const face=()=>put('send',can?T.send:T.copy);face();
+ const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1,chat=/MicroMessenger|QQ\/|Weibo|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);can=can&&phone&&!chat;
+ put('send',T.send);put('doneT',T.doneT);put('back',T.back);put('copyIt',T.copy);put('get',can?T.share:T.get);$('get').hidden=chat;
  const ready=()=>{$('send').disabled=!p[key].trim();put('note',p[key].trim()?T.done:T.hint)};
  $('wish').oninput=e=>{film?.stop();p[key]=e.target.value;try{localStorage.setItem(keep,p[key])}catch(e){}ready();$('send').disabled=true;clearTimeout(tm);tm=setTimeout(()=>draw().finally(()=>{$('send').disabled=!p[key].trim()}),250)};
- $('send').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
-  const t=p[key].trim(),w=$('wish');w.select();w.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+ $('send').onclick=async()=>{film?.stop();clearTimeout(tm);$('send').disabled=true;try{await draw()}finally{$('send').disabled=false}$('final').src=src;$('final').alt=$('card').alt;put('how',phone?T.hold:T.hint2);$('done').showModal();$('done').scrollTop=0};
+ $('back').onclick=()=>{$('done').close();$('wish').focus()};
+ $('get').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='New Year card.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);put('how',T.got)};
+ $('copyIt').onclick=async()=>{const w=document.createElement('textarea'),t=p[key].trim();w.value=t;w.style.cssText='position:fixed;top:0;opacity:0';$('done').append(w);w.select();w.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}w.remove();
   if(!ok)try{ok=await Promise.race([navigator.clipboard.writeText(t).then(()=>true),new Promise(r=>setTimeout(r,1000,false))])}catch(e){}
-  put('note',ok?T.copied:T.done);if(ok){put('send',T.ok);setTimeout(face,2500)}};
+  if(ok){put('how',T.copied);put('copyIt',T.ok);setTimeout(()=>put('copyIt',T.copy),2500)}};
  $('play').onclick=async()=>{if(film)return film.stop();put('play',T.stop);try{await play({...p})}catch(e){$('film').hidden=true;$('card').hidden=false}put('play',T.play)};
  let late;document.fonts.addEventListener?.('loadingdone',()=>{clearTimeout(late);late=setTimeout(draw,200)});
  ready();draw().catch(()=>{put('note',['卡片没有画出来，请刷新试试。','The card did not load. Please refresh.'])});
