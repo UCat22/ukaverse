@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A New Year card from Uka</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="A New Year card for you 新年快乐">
+<meta property="og:description" content="There is a blank on it for you. 卡上有一格是留给你的。">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light;--ink:#20263a;--blue:#2c55b8;--gold:#f4b52e;--paper:#fbf0da}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--blue);color:var(--paper);font:17px/1.55 "PingFang SC","Noto Sans SC",system-ui,sans-serif}
+main{max-width:980px;min-height:100vh;margin:auto;padding:18px 16px 40px;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:36px;align-items:center}
+#card,#film{display:block;width:100%;aspect-ratio:3/4;border-radius:12px;border:6px solid #fff;background:var(--gold)}
+h1{font:400 28px/1.3 "Uka Display","Uka Round","PingFang SC",sans-serif;margin:0 0 14px;text-wrap:balance}
+input{width:100%;font:inherit;font-size:18px;color:var(--ink);background:#fff;border:0;border-radius:12px;padding:14px}
+button{font:inherit;font-weight:700;min-height:50px;width:100%;margin-top:12px;border-radius:12px;border:2px solid var(--paper);background:none;color:var(--paper);cursor:pointer}
+#send{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+p{margin:12px 0 0}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;padding-top:12px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<div><img id="card" alt=""><canvas id="film" hidden></canvas></div>
+<section>
+<h1 id="ask"></h1>
+<div id="mine"><input id="wish" maxlength="40" autocomplete="off" aria-labelledby="ask"></div>
+<button id="send"></button>
+<button id="play"></button>
+<p id="note" role="status"></p>
+</section>
+</main>
+<script src="art.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),W=1080,H=1440;
+const SCENE={planet:'同一颗星球',home:'家',signal:'隔空连线',light:'灯塔'};
+const WHY={planet:'见过面，一起做过事的人',home:'有血缘的人，回家的感觉',signal:'网友、异地，或好久没聊的人',light:'给过你启发，还不熟的人'};
+// relationship: label, default scene, default activity, closing words
+const REL={
+old:['老朋友','planet','dinner','认识这么久，还是和你待着最自在。','After all this time, you are still the easiest company.'],
+fresh:['新朋友','planet','coffee','{y} 最好的事之一，就是认识了你。','Meeting you was one of the best parts of my {y}.'],
+family:['家人','home','reunion','不管走多远，你们都是我的家。新的一年，要健康，要常笑。','However far I go, you are home. Stay well and laugh often this year.'],
+kin:['亲戚','home','reunion','谢谢您一直惦记着我。祝全家新年平安顺心。','Thank you for always thinking of me. Wishing the whole family a happy, healthy year.'],
+net:['网友','signal','talk','我们隔着屏幕聊成了真朋友。\n新的一年，希望能见上一面。','We became real friends through a screen.\nI hope we get to meet this year.'],
+meet:['活动认识的人','planet','talk','谢谢那次聊天，期待下次再见。','Thank you for the conversation. I hope our paths cross again soon.'],
+work:['同事和伙伴','planet','work','和你一起工作，真的很开心。','It is such a pleasure working with you.'],
+spark:['启发过我的人','light','talk','你这句话，照亮了我的 {y}。谢谢你。','Your words lit up my {y}. Thank you.'],
+lost:['好久没联系','signal','talk','好久没聊了，新年的时候想起了你。\n希望你这一年都好。','It has been a while, and you came to mind.\nI hope the year was kind to you.']};
+const MODEFOR={spark:'none',work:'cheers',meet:'next'};
+const ACT={
+reunion:['吃团圆饭','在{c}，我们围坐吃了团圆饭。','We sat down to a proper family dinner in {c}.'],
+dinner:['吃饭','在{c}，我们吃了好多顿饭。','So many good meals together in {c}.'],
+hotpot:['吃火锅','在{c}，一顿火锅能聊到打烊。','Hotpot nights in {c} that ran until closing.'],
+coffee:['喝咖啡','在{c}，我们喝了好多杯咖啡。','All those coffees in {c}.'],
+shop:['逛街','在{c}，我们一起逛到腿软。','We walked {c} until our legs gave out.'],
+talk:['聊天','在{c}，我们聊了好多好多。','All those long talks in {c}.'],
+work:['做项目','在{c}，我们一起做成了事。','We made good things happen in {c}.'],
+travel:['旅行','在{c}，我们一起到处走。','We explored {c} together.']};
+const MODE={duo:'朋友：一人写一个',hope:'各自许愿',cheers:'同事：Cheers',next:'相遇：Next time',mine:'只有我写',ask:'只让 TA 写',none:'不放'};
+const MODEWHY={hope:'左边是你自己的愿望，右边空着等 TA 写自己的，不用一起做什么',duo:'左边是你想和 TA 做的，右边空着等 TA 回',mine:'写了就会变成卡片底部的一张券，越具体越像真的约定',ask:'券上只有一个问题，等 TA 回你',cheers:'感谢与欣赏：谢谢 TA 的什么，再来一句 here is to more',next:'相遇与连接：在哪里认识的，下次一起做什么',none:'卡片底部不放券'};
+const IDEAS=[['好好见一面','finally meet up'],['去一座没去过的城市','visit a city new to us both'],['试一家新餐厅','try a new restaurant'],['看一场展','see an exhibition'],['看一场演唱会','go to a concert'],['学一样新东西','learn something new'],['一起做个项目','build something together'],['拍一张合照','take a photo together']];
+const HOPES=[['多去没去过的地方','go somewhere new, often'],['好好睡觉','sleep well'],['做出一件自己的作品','make something of my own'],['学会一样新东西','learn something new'],['多陪陪家人','more time with family'],['更勇敢一点','be a little braver']];
+// two-part tickets: word on the stub, then [Chinese label, English label, field labels, default words, ideas] for each half
+const PAIR={
+cheers:{stub:'CHEERS',a:['谢谢你','Thank you for',[['每一次帮忙','all your help'],['你的耐心和靠谱','your patience'],['让上班变有意思','making work fun'],['一起扛过 deadline','surviving deadlines'],['教会我的事','all you taught me']]],
+ b:['{n}，继续一起',"Here's to more",[['build together','building together'],['做更酷的事','great work'],['庆祝每个小胜利','small wins'],['一起成长','growing together']]]},
+next:{stub:'HELLO',a:['很高兴遇见你','So glad we met',[['在 {y} 年','in {y}']]],
+ b:['下次我们一起',"Next time, let's",[['喝杯咖啡慢慢聊','grab a coffee'],['吃顿饭','get dinner'],['去同一场活动','go to an event'],['聊聊能一起做的事','swap ideas'],['见一面','meet in person']]]}};
+const half=(p,h)=>{const d=PAIR[p.wishMode][h],m=p.pair?.[p.wishMode]||{},z=(m[h+'Zh']||'').trim(),e=(m[h+'En']||'').trim(),f=i=>d[2][0][i].replace('{y}',p.year),Z=z||(e?'':f(0)),E=e||(z?'':f(1));
+ return p.lang==='zh'?Z||E:p.lang==='en'?E||Z:[...new Set([Z,E].filter(Boolean))].join('  ')};
+const HAIR={ink:['黑发','#20263a'],brown:['棕发','#7a3b22'],gold:['金发','#d99a2b'],grey:['灰发','#a9a499']};
+const LONG={0:'男生',1:'女生长发',2:'女生短发'},LANG={zh:'中文',en:'English',both:'中英对照'};
+const CITY=Object.fromEntries(Object.entries(ART.cities).filter(([k])=>k!=='home').map(([k,v])=>[k,v.label||v.zh||'其他城市']));
+const now=new Date(),YEAR=now.getMonth()>8?now.getFullYear():now.getFullYear()-1;
+const fresh=(o={})=>({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),name:'',sign:P[S]?.sign??'Uka',rel:'old',scene:'planet',city:'nyc',ownZh:'',ownEn:'',act:'dinner',quote:'',long:0,hair:'brown',lang:'zh',zh:null,en:null,wishMode:'duo',wishZh:'',wishEn:'',reply:'',hopeZh:'',hopeEn:'',hopeReply:'',pair:{},year:YEAR,...o});
+let P=[],S=0;
+const cur=()=>P[S];
+const has=(o,k,d)=>Object.hasOwn(o,k)?k:d;
+const clean=o=>{const p={...fresh(),...o};p.rel=has(REL,p.rel,'old');p.scene=has(SCENE,p.scene,'planet');p.city=has(CITY,p.city,'other');p.act=has(ACT,p.act,'dinner');p.hair=has(HAIR,p.hair,'brown');p.lang=has(LANG,p.lang,'zh');if(p.scene==='home'&&p.act==='dinner')p.act='reunion';p.wishMode=has(MODE,p.wishMode,'mine');if(p.wishMode==='thanks')p.wishMode='cheers';if(!p.pair||typeof p.pair!=='object')p.pair={};p.long=[0,1,2].includes(+p.long)?+p.long:0;return p};
+function auto(p,l){const i=l==='zh'?1:2,R=REL[p.rel][l==='zh'?3:4],C=ART.cities[p.city],c=p.city==='other'?(l==='zh'?p.ownZh||p.ownEn||'那座城市':p.ownEn||p.ownZh||'that city'):C[l];
+ return((p.scene==='planet'?(p.rel==='meet'?['','在{c}，我们遇见了。','We met in {c}.']:ACT[p.act])[i].replace('{c}',()=>c)+'\n':'')+R).replace('{y}',p.year)}
+const words=(p,l)=>p[l]??auto(p,l);
+// drawing
+const cv=document.createElement('canvas');cv.width=W;cv.height=H;let x=cv.getContext('2d');
+const FAT='"Uka Display","Uka Round","Noto Sans SC","PingFang SC",sans-serif';
+const pic=svg=>new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),i=new Image;i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=no;i.src=u});
+const HAND='"Caveat","Uka Hand","Kaiti SC",cursive';
+const wrapSvg=(d,b)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${d}</defs>${b}</svg>`;
+let grain;
+// the picture in three layers, so the video can move them separately: sky, planet, people
+function scene(p){const two=p.scene==='planet'||p.scene==='home',g=b=>`<g transform="translate(64.8 0) scale(.88)">${b}</g>`;
+ if(two){const k=ART.cities[p.scene==='home'?'home':p.city],t={...ART.tokens[k.pl],H:HAIR[p.hair][1]};
+  return{k,two,sky:wrapSvg(ART.defs,g(k.top)),planet:wrapSvg(ART.defs,g(k.back+ART.planets[k.pl])),people:wrapSvg('',g(ART.shadow+`<g transform="translate(540 905) scale(1.95)">${ART.acts[p.act][p.long].replace(/@([UFLAPHM])/g,(_,c)=>t[c])}</g>`))}}
+ const k=ART.special[p.scene];return{k,two,sky:wrapSvg('',g(k.top)),planet:wrapSvg(ART.defs+k.defs,g(k.body[p.long].replaceAll('@H',HAIR[p.hair][1]).replace('@CITY',()=>ART.mini[p.city])))}}
+function wrap(t,max){const out=[];for(const para of t.split('\n')){let l='';for(const w of para.match(/(?:[\p{Script=Latin}\d'’&-]+|[^\s])[，。！？、；：,.!?;:）)”]*|\s/gu)||['']){if(l&&x.measureText((l+w).trimEnd()).width>max){out.push(l.trimEnd());l=w.trim()?w:''}else l+=w}out.push(l.trimEnd())}return out}
+function line(t,f,s,y,max){do x.font=f(s);while(x.measureText(t).width>max&&(s-=2)>18);x.fillText(t,540,y)}
+const LABEL=['新年，我想和你一起','In {n}, I want us to','新的一年，你想和我一起做什么？','What should we do together in {n}?','写好发回给我','Fill it in and send it back','我想和你一起','I want us to','你想和我一起','You want us to','约好了','It is a deal','我的新年愿望','My wish','你的新年愿望','Your wish','都会实现','Wishes made'];
+// the ticket at the foot of the card; returns false when there is nothing to put on it
+function wishText(p){const z=p.wishZh.trim(),e=p.wishEn.trim();return p.lang==='zh'?z||e:p.lang==='en'?e||z:[z,e].filter(Boolean).join('  ')}
+const hasTicket=p=>p.wishMode==='ask'||p.wishMode==='duo'||p.wishMode==='hope'||PAIR[p.wishMode]||p.wishMode==='mine'&&!!wishText(p);
+function ticket(p,k){const X=90,Y=1262,TW=900,TH=112,cut=X+196,paper=k.sky==='#fbf0da'?'#f4b52e':'#fbf0da',ink='#20263a',red='#c93524',ask=p.wishMode==='ask',L=i=>LABEL[i].replace('{n}',+p.year+1).replace('{y}',p.year);
+ x.fillStyle=paper;x.beginPath();x.roundRect(X,Y,TW,TH,12);x.fill();
+ x.fillStyle=k.sky;for(const[a,b]of[[cut,Y],[cut,Y+TH],[X,Y+TH/2],[X+TW,Y+TH/2]]){x.beginPath();x.arc(a,b,13,0,7);x.fill()}
+ x.strokeStyle=ink;x.lineWidth=3;x.setLineDash([3,10]);x.lineCap='round';x.beginPath();x.moveTo(cut,Y+24);x.lineTo(cut,Y+TH-22);x.stroke();x.setLineDash([]);
+ const hope=p.wishMode==='hope',rep=(hope?p.hopeReply:p.reply).trim(),mine=wishText(p),duo=p.wishMode==='duo'&&!!mine,two=PAIR[p.wishMode],deal=!!rep&&p.wishMode!=='mine'&&!two,one=(i)=>p.lang==='both'?L(i)+'  '+L(i+1):p.lang==='en'?L(i+1):L(i);
+ x.fillStyle=red;x.textAlign='center';x.font=`900 ${deal?48:two?39:58}px ${FAT}`;x.fillText(two?two.stub:+p.year+1,X+104,Y+(deal?56:two?70:77));
+ if(deal){const t=L((hope?16:10)+(p.lang==='en'));let z=24;do x.font=`900 ${z}px ${FAT}`;while(x.measureText(t).width>120&&--z>12);const w=x.measureText(t).width,l=X+104-(w+30)/2;x.textAlign='left';x.fillText(t,l,Y+91);x.strokeStyle=red;x.lineWidth=5;x.lineJoin='round';x.beginPath();x.moveTo(l+w+9,Y+83);x.lineTo(l+w+16,Y+90);x.lineTo(l+w+30,Y+73);x.stroke();x.strokeStyle=ink}
+ // one question and its answer, or an empty line waiting for one
+ const cell=(l,mw,lab,ans,hint)=>{x.textAlign='left';x.fillStyle=ink;let z=26;do x.font=`900 ${z}px ${FAT}`;while(x.measureText(lab).width>mw&&--z>13);x.fillText(lab,l,Y+42);
+  if(Array.isArray(ans))ans=ans.filter(Boolean);
+  if(ans?.length&&typeof ans!=='string'){z=48;const rows=()=>{x.font=`700 ${z}px ${HAND}`;return ans.flatMap(a=>wrap(a,mw))};let w=rows(),ok=()=>w.length===1||w.length===2&&z<=31;while((!ok()||w.some(a=>x.measureText(a).width>mw))&&--z>15)w=rows();
+   if(w.length===1)x.fillText(w[0],l,Y+88);else w.forEach((a,i)=>x.fillText(a,l,Y+72+i*29));return}
+  if(ans&&ans.length){z=48;do x.font=`700 ${z}px ${HAND}`;while(x.measureText(ans).width>mw&&--z>15);x.fillText(ans,l,Y+88);return}
+  let w=0;if(hint){x.font=`900 19px ${FAT}`;w=x.measureText(hint).width+18;x.fillText(hint,l+mw-w+18,Y+88)}x.lineWidth=2.5;x.beginPath();x.moveTo(l,Y+90);x.lineTo(l+mw-w,Y+90);x.stroke()};
+ const l=cut+30,mw=X+TW-32-l;
+ const split=(l1,a1,l2,a2)=>{const h=(mw-44)/2;cell(l,h,l1,a1);cell(l+h+44,h,l2,a2);x.setLineDash([3,10]);x.lineWidth=3;x.beginPath();x.moveTo(l+h+22,Y+24);x.lineTo(l+h+22,Y+TH-22);x.stroke();x.setLineDash([])};
+ const lab=d=>{const z=d[0].replace('{n}',+p.year+1);return p.lang==='both'?z+'  '+d[1]:p.lang==='en'?d[1]:z};
+ if(hope){const a=p.hopeZh.trim(),e=p.hopeEn.trim();split(one(12),p.lang==='both'?[a,e]:[p.lang==='en'?e||a:a||e],one(14),[rep])}else if(duo)split(one(6),mine,one(8),rep);else if(two)split(lab(two.a),half(p,'a'),lab(two.b),half(p,'b'));
+ else if(p.wishMode==='mine')cell(l,mw,one(0),mine);else cell(l,mw,one(2),rep,p.lang==='en'?L(5):L(4));
+ x.textAlign='center'}
+// draws one piece of lettering on its own transparent sheet
+let x0=x;
+function sheet(f){const c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.textAlign='center';x.textBaseline='alphabetic';try{f()}finally{x=x0}return c}
+async function layers(p){
+ const zh=words(p,'zh'),en=words(p,'en'),n=p.name.trim(),to=n?`To ${n}`:'';
+ const hi=p.lang==='zh'?(to?to+'，':'')+'新年快乐！':p.lang==='en'?(to?to+', ':'')+'Happy New Year!':(to?to+'，':'')+'新年快乐 Happy New Year!';
+ const all=hi+zh+en+p.quote+p.sign+p.wishZh+p.wishEn+p.reply+p.hopeZh+p.hopeEn+p.hopeReply+(PAIR[p.wishMode]?half(p,'a')+half(p,'b')+JSON.stringify(PAIR[p.wishMode]):'')+LABEL.join('')+'“”— ';
+ const fonts=Promise.all([['400 40px "Uka Round"',all],['900 40px "Uka Display"',all+'0123456789STAYINTOUCHUKAVERSE'],['700 40px Caveat',all],['700 40px "Uka Hand"',all]].map(([f,t])=>document.fonts.load(f,t).catch(()=>0)));
+ const q=scene(p),k=q.k,[sky,planet,people]=await Promise.all([q.sky,q.planet,q.people].map(v=>v?pic(v):null));grain??=await pic(wrapSvg(ART.grain,`<rect width="${W}" height="${H}" filter="url(#gr)"/>`));
+ await Promise.race([fonts,new Promise(r=>setTimeout(r,5000))]);
+ const top=sheet(()=>{x.textAlign='left';x.font=`900 80px ${FAT}`;x.fillStyle=k.ink;x.fillText(p.year,62,132);const ax=62+x.measureText(p.year).width+22;
+  x.strokeStyle=k.arrow;x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(ax,105);x.lineTo(ax+46,105);x.moveTo(ax+32,90);x.lineTo(ax+48,105);x.lineTo(ax+32,120);x.stroke()});
+ const stay=sheet(()=>{x.textAlign='right';x.font=`900 80px ${FAT}`;x.fillStyle=k.num;x.fillText(+p.year+1,1018,132)});
+ const tk=hasTicket(p),quote=p.scene==='light'&&p.quote.trim();
+ const greet=sheet(()=>{x.fillStyle=k.ink;if(quote)line('“'+quote.replace(/^[“"]|[”"]$/g,'')+'”',z=>`700 ${z}px ${HAND}`,74,1000,960);line(hi,z=>`900 ${z}px ${FAT}`,50,1090,960)});
+ const msg=sheet(()=>{x.fillStyle=k.ink;const blocks=p.lang==='both'?[zh.replace(/\n/g,''),en.replace(/\n/g,' ')]:[p.lang==='en'?en:zh],top=1106,bot=tk?1240:1350;let z=tk?53:55,L;
+  do{z--;x.font=`700 ${z}px ${HAND}`;L=blocks.map((b,i)=>(p.lang==='both'&&wrap(b,930).length>1?[zh,en][i]:b).split('\n').flatMap(b=>{let m=930,w=wrap(b,m);while(w.length>1&&m>300){const t=wrap(b,m-20);if(t.length>w.length)break;w=t;m-=20}return w}))}while(L.flat().length*z*1.22+(L.length-1)*4>bot-top&&z>16);
+  let y=top+(bot-top-L.flat().length*z*1.22-(L.length-1)*4)/2;for(const b of L){for(const l of b){y+=z*1.22;x.fillText(l,540,y-z*.3)}y+=4}});
+ const tick=tk&&sheet(()=>ticket(p,k));
+ const foot=sheet(()=>{x.fillStyle=k.ink;x.textAlign='left';if(p.sign.trim()){let z=46;do x.font=`700 ${z}px ${HAND}`;while(x.measureText('— '+p.sign.trim()).width>270&&--z>18);x.fillText('— '+p.sign.trim(),92,1412)}
+  x.font=`900 27px ${FAT}`;const t='STAY IN TOUCH',w=x.measureText(t).width,l=540-(w+40)/2;x.fillText(t,l,1409);x.strokeStyle=k.num;x.lineWidth=6.5;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(l+w+14,1400);x.lineTo(l+w+23,1409);x.lineTo(l+w+41,1387);x.stroke();
+  x.textAlign='right';x.font=`900 27px ${FAT}`;x.fillText('UKAVERSE',988,1409)});
+ return{k,two:q.two,sky,planet,people,top,stay,greet,msg,tick,foot}}
+// one frame; at t = Infinity everything is in place, which is the still card
+const ease=v=>1-(1-Math.min(1,Math.max(0,v)))**3;
+const DOTS=[...Array(44)].map((_,i)=>[(i*397)%W,(i*811)%H,4+i%4*2,.6+i%5*.18,i]);
+function frame(c,l,t){const still=t===Infinity,k=l.k,on=(img,from,dy=26)=>{if(!img)return;const e=ease((t-from)/.7);if(e<=0)return;c.globalAlpha=e;c.drawImage(img,0,(1-e)*dy,W,H);c.globalAlpha=1};
+ c.fillStyle=k.sky;c.fillRect(0,0,W,H);
+ if(l.sky){if(still)c.drawImage(l.sky,0,0,W,H);else{c.globalAlpha=ease((t-1.6)/.8)*(.72+.28*Math.sin(t*3.2));c.drawImage(l.sky,0,0,W,H);c.globalAlpha=1}}
+ if(still)c.drawImage(l.planet,0,0,W,H);
+ else if(l.two){const e=ease(t/2.6),z=.35+.65*e,cy=704;c.save();c.translate(540,cy);c.rotate(-(1-e)*4.2+Math.sin(t*1.1)*.012*e);c.scale(z,z);c.drawImage(l.planet,-540,-cy,W,H);c.restore()}
+ else{const e=ease(t/2);c.globalAlpha=e;c.drawImage(l.planet,0,Math.sin(t*1.2)*6*e,W,H);c.globalAlpha=1}
+ if(l.people){const e=still?1:ease((t-2.3)/.6);if(e>0){c.save();if(!still){const b=1+Math.sin(t*2.8)*.007;c.translate(540,800);c.scale(e*b,e*b);c.translate(-540,-800)}c.drawImage(l.people,0,0,W,H);c.restore()}}
+ if(!still)for(const[a,b,z,v,i]of DOTS){c.fillStyle=['#fbf0da','#f4b52e','#f6b3b4','#e5432d'][i%4];c.beginPath();c.arc(a+Math.sin(t*1.3+i)*22,(b+t*95*v)%(H+40)-20,z,0,7);c.fill()}
+ on(l.top,2.6);on(l.stay,3.2);on(l.greet,3.9);on(l.msg,4.7);on(l.tick,6.2,90);on(l.foot,7);
+ c.globalAlpha=.5;c.drawImage(grain,0,0,W,H);c.globalAlpha=1}
+async function paint(p){const l=await layers(p);frame(x0,l,Infinity);return new Promise((r,no)=>cv.toBlob(b=>b?r(b):no(Error('blob')),'image/jpeg',.93))}
+// Auld Lang Syne (traditional), played by a small synthesised music box
+const TUNE=[[60,1],[65,1.5],[65,.5],[65,1],[69,1],[67,1.5],[65,.5],[67,1],[69,1],[65,1.5],[65,.5],[69,1],[72,1],[74,3],[74,1],[72,1.5],[69,.5],[69,1],[65,1],[67,1.5],[65,.5],[67,1],[69,1],[65,1.5],[62,.5],[62,1],[60,1],[65,3]];
+const CHORD=[[53,57,60],[48,55,58],[53,57,60],[46,53,58],[53,57,60],[48,55,58],[46,50,53],[53,57,60]],BEAT=.4,SECS=14;
+function music(ac,out,at){const bell=(m,t,v,d)=>{const f=440*2**((m-69)/12);for(const[h,g]of[[1,1],[3.01,.22],[5.4,.07]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f*h;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v*g,t+.006);a.gain.exponentialRampToValueAtTime(.0001,t+d/Math.sqrt(h));o.connect(a).connect(out);o.start(t);o.stop(t+d+.05)}};
+ let b=0;for(const[m,d]of TUNE){bell(m+12,at+b*BEAT,.24,1.7);b+=d}
+ CHORD.forEach((c,i)=>{for(let j=0;j<4;j++)bell(c[[0,1,2,1][j]]+(j?12:0),at+(1+i*4+j)*BEAT,.085,1.3)});bell(77,at+33*BEAT,.12,2);bell(81,at+33.25*BEAT,.1,2)}
+let film=null;
+async function play(p,record){film?.stop();const c=$('film'),d=c.getContext('2d'),AC=window.AudioContext||window.webkitAudioContext,ac=new AC;ac.resume();
+ const l=await(chain=chain.catch(()=>0).then(()=>layers(p)));c.width=720;c.height=960;d.setTransform(2/3,0,0,2/3,0,0);frame(d,l,0);
+ const gain=ac.createGain();gain.connect(ac.destination);let rec,parts=[],type='';
+ if(record){type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1.4D401F,mp4a.40.2','video/mp4;codecs=avc1.42E01F,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));const dest=ac.createMediaStreamDestination();gain.connect(dest);
+  rec=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:5e6});rec.ondataavailable=e=>e.data.size&&parts.push(e.data)}
+ $('film').hidden=false;$('card').hidden=true;
+ return new Promise((ok,no)=>{let raf,over=false;const end=done=>{if(over)return;over=true;cancelAnimationFrame(raf);film=null;const fin=()=>{ac.close().catch(()=>0);$('film').hidden=true;$('card').hidden=false;$('play').textContent='播放动画和音乐';if(done&&rec){const v=new Blob(parts,{type:type.split(';')[0]});v.safe=/avc[13].*mp4a/.test(rec.mimeType||type);ok(v)}else ok(null)};if(rec&&rec.state!=='inactive'){rec.onstop=fin;rec.stop()}else fin()};
+  film={stop:()=>end(false)};try{rec?.start()}catch(e){end(false);return no(e)}const t0=ac.currentTime+.12;music(ac,gain,t0+.5);
+  const loop=()=>{const t=ac.currentTime-t0;if(t>=SECS)return end(true);frame(d,l,Math.max(0,t));if(record)say(`正在录，还要 ${Math.ceil(SECS-t)} 秒，先别离开这个页面`);raf=requestAnimationFrame(loop)};loop()})}
+let chain=Promise.resolve();
+const make=p=>{const q=chain.then(()=>paint(p));chain=q.catch(()=>0);return q};
+const say=()=>{};
+// the whole card travels in the link after #, which browsers never send to the server
+function open(){try{const b=atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),q=fresh({sign:'Uka'});
+ const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40};
+ for(const[k,n]of Object.entries(MAX))if(typeof o[k]==='string')q[k]=o[k].slice(0,n);
+ for(const k of['rel','scene','city','act','hair','lang','wishMode','long'])if(['string','number'].includes(typeof o[k]))q[k]=o[k];
+ if(+o.year>=2000&&+o.year<=2099)q.year=+o.year;
+ const c=clean(q);if(!['hope','duo','ask'].includes(c.wishMode))c.wishMode='hope';return c}catch(e){return null}}
+const p=open();
+if(!p){$('ask').textContent='这个链接好像没有复制完整，请对方再发一次。This link looks incomplete. Please ask for it again.';for(const i of['mine','send','play','card'])$(i).hidden=true}
+else{
+ P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply';
+ const T=en?{ask:hope?`${who} made a wish. What is yours for ${y}?`:`What do you want us to do together in ${y}?`,ph:hope?'My own wish for this year':'Something for the two of us',send:`Send it back to ${who}`,copy:'Copy my answer',play:'Play with music',stop:'Stop',hint:'Write yours and it appears on the card.',done:`Press and hold the card to save it or send it to ${who}.`,copied:`Copied. Paste it in your chat with ${who}. You can also press and hold the card to save it.`}
+ :{ask:hope?`${who} 许好愿了。${y} 年，你自己的愿望是什么？`:`${y} 年，你想和 ${who} 一起做什么？`,ph:hope?'写下你自己的新年愿望':'写一件你想一起做的事',send:`发回给 ${who}`,copy:'复制我写的话',play:'播放动画和音乐',stop:'停止',hint:'写下来，就会出现在卡片上。',done:`长按卡片，可以存下来，也可以转发给 ${who}。`,copied:`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`};
+ document.documentElement.lang=en?'en':'zh-CN';document.title=en?`A New Year card from ${who}`:`${who} 给你的新年贺卡`;
+ $('ask').textContent=T.ask;$('wish').placeholder=T.ph;$('play').textContent=T.play;$('note').textContent=T.hint;
+ const keep='card:'+location.hash.slice(1);try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
+ $('wish').value=p[key];
+ let blob,id=0,tm;
+ async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=r.result};r.readAsDataURL(b);$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
+ const file=()=>new File([blob],'New Year card.jpg',{type:'image/jpeg'});
+ let can=false;try{can=!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch(e){}
+ $('send').textContent=can?T.send:T.copy;
+ const ready=()=>{$('send').disabled=!p[key].trim();$('note').textContent=p[key].trim()?T.done:T.hint};
+ $('wish').oninput=e=>{film?.stop();p[key]=e.target.value;try{localStorage.setItem(keep,p[key])}catch(e){}ready();$('send').disabled=true;clearTimeout(tm);tm=setTimeout(()=>draw().finally(()=>{$('send').disabled=!p[key].trim()}),250)};
+ $('send').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
+  const t=p[key].trim();try{await navigator.clipboard.writeText(t);$('note').textContent=T.copied}catch(e){$('wish').select();$('note').textContent=document.execCommand('copy')?T.copied:T.done}};
+ $('play').onclick=async()=>{if(film)return film.stop();$('play').textContent=T.stop;try{await play({...p})}catch(e){$('film').hidden=true;$('card').hidden=false}$('play').textContent=T.play};
+ let late;document.fonts.addEventListener?.('loadingdone',()=>{clearTimeout(late);late=setTimeout(draw,200)});
+ ready();draw().catch(()=>{$('note').textContent=en?'The card did not load. Please refresh.':'卡片没有画出来，请刷新试试。'});
+ addEventListener('hashchange',()=>location.reload());
+}
+}
+</script>
+</body>
+</html>
