@@ -24,6 +24,7 @@ button{font:inherit;font-weight:700;min-height:50px;width:100%;margin-top:12px;b
 button:disabled{opacity:.55}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 p{margin:12px 0 0}
+h1 span,p span{display:block}h1 span+span{font-size:.68em;line-height:1.35;margin-top:6px}button span+span{margin-left:.5em}p span+span{opacity:.85;font-size:16px}
 @media(max-width:680px){main{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;padding-top:12px}h1{font-size:24px}}
 </style>
 </head>
@@ -183,8 +184,43 @@ async function play(p,record){film?.stop();const c=$('film'),d=c.getContext('2d'
 let chain=Promise.resolve();
 const make=p=>{const q=chain.then(()=>paint(p));chain=q.catch(()=>0);return q};
 const say=()=>{};
+// Short links: one card's words, squeezed by a small text predictor that has already read PRIME.
+// Links in the wild depend on every number, list and letter here: to change any, add a new version instead.
+const PACK=(()=>{
+const LIST={rel:['old','fresh','family','kin','net','meet','work','spark','lost'],scene:['planet','home','signal','light'],city:['nyc','nycbk','nycnight','paris','london','shanghai','beijing','hongkong','tokyo','la','sf','other'],act:['dinner','reunion','hotpot','coffee','shop','talk','work','travel'],long:[0,1,2],hair:['ink','brown','gold','grey'],lang:['both','zh','en'],wishMode:['duo','hope','ask']},TEXT=['name','zh','en','wishZh','wishEn','sign','ownZh','ownEn','quote'];
+const PRIME="00201000Lily\x01新的一年，我们都要开开心心、平平安安，越来越好！\x01Here's to a new year where we're all happy, healthy and doing what we love!\x01去一座没去过的城市\x01visit a city new to us both\x0000000000Sam\x01很开心今年认识你，谢谢你一直以来的陪伴和鼓励，希望2027年我们继续一起加油，心想事成，身体健康！\x01I'm so glad I got to know you this year. Thank you for being so kind and for always having my back. I hope 2027 is even better for both of us, and that we keep growing together!\x01好好见一面\x01finally meet up\x0000706000Chen\x01在纽约，我们聊了好多好多，一起吃了好多顿饭，一起度过了美好的时光。新年快乐，愿你一切顺利，幸福快乐 😊\x01In New York, we talked about so many things and shared so many good meals together. Happy New Year! Wishing you all the best, always 💛\x01试一家新餐厅\x01try a new restaurant\x0000010002Alex\x01\x02\x01I’m so happy we met. Let’s make this year a good one, and let's keep in touch!\x01\x01build something together\x0000a05010Mia\x01谢谢你给我的建议，认识你真的很幸运，新的一年我们继续做更多有意思的事情，去看更大的世界，去旅行，去拍照，一起成长，一起努力！！\x01Thank you for all the wonderful times we shared, for your advice and for everything you taught me. So excited for what we will do and explore next year!! Can't wait to see you again.\x01看一场展\x01see an exhibition\x0000200011Ken\x01\x02\x01\x02\x01多去没去过的地方\x01go somewhere new, often\x0000000011Jo\x01\x02\x01\x02\x01学一样新东西\x01learn something new\x00一起做个项目\x01看一场演唱会\x01go to a concert\x01拍一张合照\x01take a photo together\x01好好睡觉\x01sleep well\x01做出一件自己的作品\x01make something of my own\x01多陪陪家人\x01more time with family\x01更勇敢一点\x01be a little braver\x00";
+const T=[1,2,3,6,10,16,27,45,73,120,194,310,488,747,1101,1546,2047,2549,2994,3348,3607,3785,3901,3975,4022,4050,4068,4079,4085,4089,4092,4093,4094],squash=d=>{if(d>2047)return 4095;if(d<-2047)return 0;const w=d&127,i=(d>>7)+16;return(T[i]*(128-w)+T[i+1]*w+64)>>7};
+const ST=new Int32Array(4096);{let k=0;for(let x=-2047;x<=2047;x++){const v=squash(x);for(let i=k;i<=v;i++)ST[i]=x;k=Math.max(k,v+1)}for(let i=k;i<4096;i++)ST[i]=2047}
+const N=7,BITS=20;
+function model(){const P=[],C=[];for(let i=0;i<N;i++){P.push(new Uint16Array(1<<BITS).fill(32768));C.push(new Uint8Array(1<<BITS))}
+ const W=new Int32Array(N*2*N).fill(18000),x=new Int32Array(2*N),at=new Int32Array(N),h=new Int32Array(N);let hist=[0,0,0,0,0,0],c0=1,pr=2048,set=0,word=0;
+ const ctx=()=>{let seen=0;for(let i=0;i<N;i++){let a=Math.imul(h[i]+i*0x3d4d51cb,0x2f0b4c47)^Math.imul(c0+1,0x1e35a7bd);a^=a>>>15;a=Math.imul(a,0x5bd1e995);at[i]=a>>>(32-BITS);const n=C[i][at[i]],p=P[i][at[i]]>>4,s=ST[p];if(n&&i)seen++;x[2*i]=n?s:0;x[2*i+1]=n?((p-2048)*Math.min(n,6))>>3:0}
+  set=seen*2*N;let d=0;for(let i=0;i<2*N;i++)d+=x[i]*W[set+i];pr=Math.min(4094,Math.max(1,squash(Math.max(-2047,Math.min(2047,Math.floor(d/65536))))))};
+ const hash=()=>{let v=0;for(let i=0;i<N;i++){if(i<6){h[i]=v;v=Math.imul(v+hist[i]+1,0x2c1b3c6d)}else h[i]=word}};hash();ctx();
+ return{p:()=>pr,up(bit){const e=((bit<<12)-pr)*14;for(let i=0;i<2*N;i++)W[set+i]+=(x[i]*e+32768)>>16<<2;
+  for(let i=0;i<N;i++){const a=at[i],n=C[i][a],r=P[i][a];P[i][a]=Math.max(32,Math.min(65503,r+Math.trunc(((bit?65535:0)-r)*2/(2*n+3))));if(n<30)C[i][a]=n+1}
+  c0=c0*2+bit;if(c0>255){const b=c0&255;hist=[b,...hist.slice(0,5)];word=(b>64&&b<123||b>127)?Math.imul(word+b+1,0x2c1b3c6d):0;c0=1;hash()}ctx()}}}
+const utf=s=>new TextEncoder().encode(s);
+function primed(){const m=model();for(const b of utf(PRIME))for(let i=7;i>=0;i--)m.up(b>>i&1);return m}
+const sum=b=>{let a=7;for(const v of b)a=Math.imul(a^v,0x01000193)>>>0;return(a^a>>>11)&255};
+function squeeze(s){const src=[...utf(s),0],m=primed(),out=[sum(src)];let a=0,z=0xffffffff;
+ for(const b of src)for(let i=7;i>=0;i--){const y=b>>i&1,q=a+Math.floor((z-a)/4096)*m.p();if(y)z=q;else a=q+1;m.up(y);while(((a^z)&0xff000000)===0){out.push(z>>>24);a=a*256%4294967296;z=(z*256+255)%4294967296}}
+ // shortest ending that still lands in the last range (the reader adds zeros)
+ for(let n=0;n<=4;n++){const u=2**(32-8*n),v=Math.ceil(a/u)*u;if(v<=z){for(let i=0;i<n;i++)out.push(Math.floor(v/2**(24-8*i))&255);break}}return out}
+function expand(bytes){const m=primed(),out=[];let a=0,z=0xffffffff,x=0,i=1;const nx=()=>i<bytes.length?bytes[i++]:0;for(let k=0;k<4;k++)x=x*256+nx();
+ while(out.length<3000){let c=1;while(c<256){const q=a+Math.floor((z-a)/4096)*m.p(),y=x<=q?1:0;if(y)z=q;else a=q+1;m.up(y);c=c*2+y;while(((a^z)&0xff000000)===0){a=a*256%4294967296;z=(z*256+255)%4294967296;x=(x*256+nx())%4294967296}}
+  out.push(c&255);if(c===256){if(sum(out)!==bytes[0])throw Error('link');return new TextDecoder().decode(Uint8Array.from(out.slice(0,-1)))}}throw Error('link')}
+const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const b64=b=>{let s='',v=0,n=0;for(const c of b){v=v*256+c;n+=8;while(n>=6){n-=6;s+=B[v>>n&63];v&=(1<<n)-1}}return n?s+B[v<<6-n&63]:s},un=s=>{const o=[];let v=0,n=0;for(const c of s){const i=B.indexOf(c);if(i<0)throw Error('link');v=v*64+i;n+=6;if(n>=8){n-=8;o.push(v>>n&255);v&=(1<<n)-1}}return o};
+return{
+ write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
+  let s=Object.entries(LIST).map(([k,l])=>Math.max(0,l.indexOf(q[k])).toString(36)).join('')+TEXT.map(k=>q[k]==null?'\x02':String(q[k]).replace(/[\x00-\x03]/g,'')||(k==='sign'&&q[k]==='\x03'?'\x03':'')).join('\x01').replace(/\x01+$/,'');
+  if(+o.year!==2026)s+='\x04'+o.year;return'1'+b64(squeeze(s))},
+ read(t){const[s,y]=expand(un(t.slice(1))).split('\x04'),o={year:+y||2026};Object.entries(LIST).forEach(([k,l],i)=>o[k]=l[parseInt(s[i],36)]);const v=s.slice(Object.keys(LIST).length).split('\x01');TEXT.forEach((k,i)=>o[k]=v[i]==='\x02'?null:v[i]||'');o.sign=o.sign===''?'Uka':o.sign==='\x03'?'':o.sign;
+  if(o.wishMode==='hope'){o.hopeZh=o.wishZh;o.hopeEn=o.wishEn;o.wishZh=o.wishEn=''}return o}}
+})();
 // the whole card travels in the link after #, which browsers never send to the server
-function open(){try{const b=atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),q=fresh({sign:'Uka'});
+function open(){try{const t=location.hash.slice(1),b=t[0]==='1'?'':atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),o=!b?PACK.read(t):JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),q=fresh({sign:'Uka'});
  const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40};
  for(const[k,n]of Object.entries(MAX))if(typeof o[k]==='string')q[k]=o[k].slice(0,n);
  for(const k of['rel','scene','city','act','hair','lang','wishMode','long'])if(['string','number'].includes(typeof o[k]))q[k]=o[k];
@@ -194,26 +230,31 @@ const p=open();
 if(!p){$('ask').textContent='这个链接好像没有复制完整，请对方再发一次。This link looks incomplete. Please ask for it again.';for(const i of['mine','send','play','card'])$(i).hidden=true}
 else{
  P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply';
- const T=en?{ask:hope?`${who} made a wish. What is yours for ${y}?`:`What do you want us to do together in ${y}?`,ph:hope?'My own wish for this year':'Something for the two of us',send:`Send it back to ${who}`,copy:'Copy my answer',ok:'Copied ✓',play:'Play with music',stop:'Stop',hint:'Write yours and it appears on the card.',done:`Press and hold the card to save it or send it to ${who}.`,copied:`Copied. Paste it in your chat with ${who}. You can also press and hold the card to save it.`}
- :{ask:hope?`${who} 许好愿了。${y} 年，你自己的愿望是什么？`:`${y} 年，你想和 ${who} 一起做什么？`,ph:hope?'写下你自己的新年愿望':'写一件你想一起做的事',send:`发回给 ${who}`,copy:'复制我写的话',ok:'复制好了 ✓',play:'播放动画和音乐',stop:'停止',hint:'写下来，就会出现在卡片上。',done:`长按卡片，可以存下来，也可以转发给 ${who}。`,copied:`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`};
- document.documentElement.lang=en?'en':'zh-CN';document.title=en?`A New Year card from ${who}`:`${who} 给你的新年贺卡`;
- $('ask').textContent=T.ask;$('wish').placeholder=T.ph;$('play').textContent=T.play;$('note').textContent=T.hint;
+// every line on the page comes in Chinese and English; the card itself keeps the language Uka chose
+ const T={ask:hope?[`${who} 许好愿了。${y} 年，你自己的愿望是什么？`,`${who} made a wish. What is yours for ${y}?`]:[`${y} 年，你想和 ${who} 一起做什么？`,`What do you want us to do together in ${y}?`],ph:hope?'你自己的愿望 Your own wish':'一件想一起做的事 Something for us',
+  send:[`发回给 ${who}`,`Send to ${who}`],copy:['复制我写的话','Copy my answer'],ok:['复制好了 ✓','Copied ✓'],play:['播放动画和音乐','Play with music'],stop:['停止','Stop'],
+  hint:[`写下来，就会出现在卡片上，然后发回给 ${who}。`,`Write yours and it appears on the card. Then send it back to ${who}.`],
+  done:[`长按卡片，可以存下来，也可以转发给 ${who}。`,`Press and hold the card to save it or send it to ${who}.`],
+  copied:[`复制好了，回到聊天里粘贴给 ${who}。长按卡片还能存下来。`,`Copied. Paste it in your chat with ${who}. Press and hold the card to save it.`]};
+ const put=(i,t)=>{const e=$(i);e.textContent='';t.forEach((v,n)=>{const c=document.createElement('span');c.lang=n?'en':'zh-CN';c.textContent=v;e.append(c)})};
+ document.title=`${who} 给你的新年贺卡 A New Year card from ${who}`;
+ put('ask',T.ask);$('wish').placeholder=T.ph;put('play',T.play);put('note',T.hint);
  const keep='card:'+location.hash.slice(1);try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
  $('wish').value=p[key];
  let blob,id=0,tm;
  async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=r.result};r.readAsDataURL(b);$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
  const file=()=>new File([blob],'New Year card.jpg',{type:'image/jpeg'});
  let can=false;try{can=!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch(e){}
- $('send').textContent=can?T.send:T.copy;
- const ready=()=>{$('send').disabled=!p[key].trim();$('note').textContent=p[key].trim()?T.done:T.hint};
+ const face=()=>put('send',can?T.send:T.copy);face();
+ const ready=()=>{$('send').disabled=!p[key].trim();put('note',p[key].trim()?T.done:T.hint)};
  $('wish').oninput=e=>{film?.stop();p[key]=e.target.value;try{localStorage.setItem(keep,p[key])}catch(e){}ready();$('send').disabled=true;clearTimeout(tm);tm=setTimeout(()=>draw().finally(()=>{$('send').disabled=!p[key].trim()}),250)};
  $('send').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
   const t=p[key].trim(),w=$('wish');w.select();w.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}
   if(!ok)try{ok=await Promise.race([navigator.clipboard.writeText(t).then(()=>true),new Promise(r=>setTimeout(r,1000,false))])}catch(e){}
-  $('note').textContent=ok?T.copied:T.done;if(ok){const b=$('send').textContent;$('send').textContent=T.ok;setTimeout(()=>$('send').textContent=b,2500)}};
- $('play').onclick=async()=>{if(film)return film.stop();$('play').textContent=T.stop;try{await play({...p})}catch(e){$('film').hidden=true;$('card').hidden=false}$('play').textContent=T.play};
+  put('note',ok?T.copied:T.done);if(ok){put('send',T.ok);setTimeout(face,2500)}};
+ $('play').onclick=async()=>{if(film)return film.stop();put('play',T.stop);try{await play({...p})}catch(e){$('film').hidden=true;$('card').hidden=false}put('play',T.play)};
  let late;document.fonts.addEventListener?.('loadingdone',()=>{clearTimeout(late);late=setTimeout(draw,200)});
- ready();draw().catch(()=>{$('note').textContent=en?'The card did not load. Please refresh.':'卡片没有画出来，请刷新试试。'});
+ ready();draw().catch(()=>{put('note',['卡片没有画出来，请刷新试试。','The card did not load. Please refresh.'])});
  addEventListener('hashchange',()=>location.reload());
 }
 }
