@@ -21,6 +21,9 @@ h1{font:400 28px/1.3 "Uka Display","Uka Round","PingFang SC",sans-serif;margin:0
 input{width:100%;font:inherit;font-size:18px;color:var(--ink);background:#fff;border:0;border-radius:12px;padding:14px}
 button{font:inherit;font-weight:700;min-height:50px;width:100%;margin-top:12px;border-radius:12px;border:2px solid var(--paper);background:none;color:var(--paper);cursor:pointer}
 #who{margin-bottom:12px}
+#style{margin-top:16px;font-size:15px}#style .lab,#style label{font-weight:700}#style [lang=en]{font-weight:400;opacity:.9}
+#bg{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}#bg button{width:44px;height:44px;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #ffffffb3}#bg button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}select{display:block;width:100%;height:48px;margin-top:6px;font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:#fff;border:0;border-radius:12px;padding:0 10px}
 #send{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 button:disabled{opacity:.55}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -40,7 +43,7 @@ dialog button{border-color:var(--ink);color:var(--ink);margin-top:10px}
 <div><img id="card" alt=""><canvas id="film" hidden></canvas></div>
 <section>
 <h1 id="ask"></h1>
-<div id="mine"><input id="who" maxlength="30" autocomplete="off" aria-label="你的名字 Your name" placeholder="你的名字 Your name" hidden><input id="wish" maxlength="40" autocomplete="off" aria-labelledby="ask"></div>
+<div id="mine"><input id="who" maxlength="30" autocomplete="off" aria-label="你的名字 Your name" placeholder="你的名字 Your name" hidden><input id="wish" maxlength="40" autocomplete="off" aria-labelledby="ask"><div id="style" hidden><div class="lab" id="bgL">背景颜色 <span lang="en">Background</span></div><div id="bg" role="group" aria-labelledby="bgL"></div><div class="two"><label>你的样子 <span lang="en">Your look</span><select id="look"></select></label><label>你在哪里 <span lang="en">Your city</span><select id="city"></select></label></div></div></div>
 <button id="send"></button>
 <button id="play"></button>
 <p id="note" role="status"></p>
@@ -305,9 +308,18 @@ else{
  document.title=`${who} 给你的新年贺卡 A New Year card from ${who}`;
  put('ask',T.ask);$('wish').placeholder=T.ph;put('play',T.play);put('note',T.hint);
  const keep='card:'+location.hash.slice(1);if(!full)try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
- $('wish').value=p[key];if(each){$('who').hidden=false;try{$('who').value=p.name=(localStorage.getItem(keep+':who')||'').slice(0,30)}catch(e){}}
- const empty=()=>!p[key].trim()||!p.name.trim()&&each,label=()=>each&&p.name.trim()?'New Year card '+p.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.jpg':'New Year card.jpg';
  let blob,id=0,tm,src='';
+ $('wish').value=p[key];if(each){$('who').hidden=false;try{$('who').value=p.name=(localStorage.getItem(keep+':who')||'').slice(0,30)}catch(e){}}
+ // on the long-distance card, people with the shared link also choose the colour and make the figure on the right their own
+ if(each&&p.scene==='signal'){const save=()=>{try{localStorage.setItem(keep+':look',JSON.stringify([p.bg,p.long,p.city]))}catch(e){}film?.stop();clearTimeout(tm);$('send').disabled=true;draw().finally(()=>{$('send').disabled=empty()})};
+  try{const[a,b,c]=JSON.parse(localStorage.getItem(keep+':look'))||[];if(typeof a==='string'&&Object.hasOwn(BG,a))p.bg=a;if([0,1,2].includes(b))p.long=b;if(typeof c==='string'&&Object.hasOwn(CITY,c))p.city=c}catch(e){}
+  const EN={'':'Blue',g:'Green',p:'Purple',s:'Sky blue',k:'Pink',c:'Cream'},press=()=>[...$('bg').children].forEach(b=>b.setAttribute('aria-pressed',b.value===p.bg));
+  for(const[k,v]of Object.entries(BG)){const b=document.createElement('button');b.type='button';b.value=k;b.style.background=v[1];b.title=v[0]+' '+EN[k];b.setAttribute('aria-label',b.title);b.onclick=()=>{p.bg=k;press();save()};$('bg').append(b)}press();
+  const pick=(i,o,v,set)=>{for(const[k,t]of o)$(i).add(new Option(t,k));$(i).value=v;$(i).onchange=e=>{set(e.target.value);save()}};
+  pick('look',[[0,'男生 Boy'],[1,'长发 Long hair'],[2,'短发 Short hair']],p.long,v=>p.long=+v);
+  const CE={nyc:'New York',nycbk:'Brooklyn',nycnight:'New York at night',paris:'Paris',london:'London',shanghai:'Shanghai',beijing:'Beijing',hongkong:'Hong Kong',tokyo:'Tokyo',la:'Los Angeles',sf:'San Francisco',other:'Somewhere else'};
+  pick('city',Object.entries(CITY).map(([k,t])=>[k,t+' '+(CE[k]||'')]),p.city,v=>p.city=v);$('style').hidden=false}
+ const empty=()=>!p[key].trim()||!p.name.trim()&&each,label=()=>each&&p.name.trim()?'New Year card '+p.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.jpg':'New Year card.jpg';
  async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;await new Promise(ok=>{const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=src=r.result;ok()};r.readAsDataURL(b)});$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
  const file=()=>new File([blob],label(),{type:'image/jpeg'});
  let can=false;try{can=!!navigator.canShare?.({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})}catch(e){}
