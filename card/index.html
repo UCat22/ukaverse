@@ -194,7 +194,7 @@ const say=()=>{};
 // Short links: one card's words, squeezed by a small text predictor that has already read PRIME.
 // Links in the wild depend on every number, list and letter here: to change any, add a new version instead.
 const PACK=(()=>{
-const LIST={rel:['old','fresh','family','kin','net','meet','work','spark','lost'],scene:['planet','home','signal','light'],city:['nyc','nycbk','nycnight','paris','london','shanghai','beijing','hongkong','tokyo','la','sf','other'],act:['dinner','reunion','hotpot','coffee','shop','talk','work','travel'],long:[0,1,2],hair:['ink','brown','gold','grey'],lang:['both','zh','en'],wishMode:['duo','hope','ask']},TEXT=['name','zh','en','wishZh','wishEn','sign','ownZh','ownEn','quote'];
+const LIST={rel:['old','fresh','family','kin','net','meet','work','spark','lost'],scene:['planet','home','signal','light'],city:['nyc','nycbk','nycnight','paris','london','shanghai','beijing','hongkong','tokyo','la','sf','other'],act:['dinner','reunion','hotpot','coffee','shop','talk','work','travel'],long:[0,1,2],hair:['ink','brown','gold','grey'],lang:['both','zh','en'],wishMode:['duo','hope','ask']},TEXT=['name','zh','en','wishZh','wishEn','sign','ownZh','ownEn','quote','reply']; // new words may only be added at the end
 const PRIME="00201000Lily\x01新的一年，我们都要开开心心、平平安安，越来越好！\x01Here's to a new year where we're all happy, healthy and doing what we love!\x01去一座没去过的城市\x01visit a city new to us both\x0000000000Sam\x01很开心今年认识你，谢谢你一直以来的陪伴和鼓励，希望2027年我们继续一起加油，心想事成，身体健康！\x01I'm so glad I got to know you this year. Thank you for being so kind and for always having my back. I hope 2027 is even better for both of us, and that we keep growing together!\x01好好见一面\x01finally meet up\x0000706000Chen\x01在纽约，我们聊了好多好多，一起吃了好多顿饭，一起度过了美好的时光。新年快乐，愿你一切顺利，幸福快乐 😊\x01In New York, we talked about so many things and shared so many good meals together. Happy New Year! Wishing you all the best, always 💛\x01试一家新餐厅\x01try a new restaurant\x0000010002Alex\x01\x02\x01I’m so happy we met. Let’s make this year a good one, and let's keep in touch!\x01\x01build something together\x0000a05010Mia\x01谢谢你给我的建议，认识你真的很幸运，新的一年我们继续做更多有意思的事情，去看更大的世界，去旅行，去拍照，一起成长，一起努力！！\x01Thank you for all the wonderful times we shared, for your advice and for everything you taught me. So excited for what we will do and explore next year!! Can't wait to see you again.\x01看一场展\x01see an exhibition\x0000200011Ken\x01\x02\x01\x02\x01多去没去过的地方\x01go somewhere new, often\x0000000011Jo\x01\x02\x01\x02\x01学一样新东西\x01learn something new\x00一起做个项目\x01看一场演唱会\x01go to a concert\x01拍一张合照\x01take a photo together\x01好好睡觉\x01sleep well\x01做出一件自己的作品\x01make something of my own\x01多陪陪家人\x01more time with family\x01更勇敢一点\x01be a little braver\x00";
 const T=[1,2,3,6,10,16,27,45,73,120,194,310,488,747,1101,1546,2047,2549,2994,3348,3607,3785,3901,3975,4022,4050,4068,4079,4085,4089,4092,4093,4094],squash=d=>{if(d>2047)return 4095;if(d<-2047)return 0;const w=d&127,i=(d>>7)+16;return(T[i]*(128-w)+T[i+1]*w+64)>>7};
 const ST=new Int32Array(4096);{let k=0;for(let x=-2047;x<=2047;x++){const v=squash(x);for(let i=k;i<=v;i++)ST[i]=x;k=Math.max(k,v+1)}for(let i=k;i<4096;i++)ST[i]=2047}
@@ -220,15 +220,15 @@ function expand(bytes){const m=primed(),out=[];let a=0,z=0xffffffff,x=0,i=1;cons
 const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const b64=b=>{let s='',v=0,n=0;for(const c of b){v=v*256+c;n+=8;while(n>=6){n-=6;s+=B[v>>n&63];v&=(1<<n)-1}}return n?s+B[v<<6-n&63]:s},un=s=>{const o=[];let v=0,n=0;for(const c of s){const i=B.indexOf(c);if(i<0)throw Error('link');v=v*64+i;n+=6;if(n>=8){n-=8;o.push(v>>n&255);v&=(1<<n)-1}}return o};
 return{
- write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
+ write(o){const hope=o.wishMode==='hope',q={...o,wishZh:hope?o.hopeZh:o.wishZh,wishEn:hope?o.hopeEn:o.wishEn,sign:o.sign==='Uka'?'':o.sign||'\x03',zh:o.lang==='en'?null:o.zh,en:o.lang==='zh'?null:o.en,quote:o.scene==='light'?o.quote:'',reply:hope?o.hopeReply:o.reply,ownZh:o.city==='other'?o.ownZh:'',ownEn:o.city==='other'?o.ownEn:'',act:['planet','home'].includes(o.scene)?o.act:'dinner'};
   let s=Object.entries(LIST).map(([k,l])=>Math.max(0,l.indexOf(q[k])).toString(36)).join('')+TEXT.map(k=>q[k]==null?'\x02':String(q[k]).replace(/[\x00-\x03]/g,'')||(k==='sign'&&q[k]==='\x03'?'\x03':'')).join('\x01').replace(/\x01+$/,'');
   if(+o.year!==2026)s+='\x04'+o.year;return'1'+b64(squeeze(s))},
  read(t){const[s,y]=expand(un(t.slice(1))).split('\x04'),o={year:+y||2026};Object.entries(LIST).forEach(([k,l],i)=>o[k]=l[parseInt(s[i],36)]);const v=s.slice(Object.keys(LIST).length).split('\x01');TEXT.forEach((k,i)=>o[k]=v[i]==='\x02'?null:v[i]||'');o.sign=o.sign===''?'Uka':o.sign==='\x03'?'':o.sign;
-  if(o.wishMode==='hope'){o.hopeZh=o.wishZh;o.hopeEn=o.wishEn;o.wishZh=o.wishEn=''}return o}}
+  if(o.wishMode==='hope'){o.hopeZh=o.wishZh;o.hopeEn=o.wishEn;o.hopeReply=o.reply;o.wishZh=o.wishEn=o.reply=''}return o}}
 })();
 // the whole card travels in the link after #, which browsers never send to the server
 function open(){try{const t=location.hash.slice(1),b=t[0]==='1'?'':atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),o=!b?PACK.read(t):JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),q=fresh({sign:'Uka'});
- const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40};
+ const MAX={name:30,sign:30,ownZh:16,ownEn:24,quote:60,zh:140,en:260,wishZh:24,wishEn:48,hopeZh:20,hopeEn:40,reply:40,hopeReply:40};
  for(const[k,n]of Object.entries(MAX))if(typeof o[k]==='string')q[k]=o[k].slice(0,n);
  for(const k of['rel','scene','city','act','hair','lang','wishMode','long'])if(['string','number'].includes(typeof o[k]))q[k]=o[k];
  if(+o.year>=2000&&+o.year<=2099)q.year=+o.year;
@@ -236,17 +236,18 @@ function open(){try{const t=location.hash.slice(1),b=t[0]==='1'?'':atob(location
 const p=open();
 if(!p){$('ask').textContent='这个链接好像没有复制完整，请对方再发一次。This link looks incomplete. Please ask for it again.';for(const i of['mine','send','play','card'])$(i).hidden=true}
 else{
- P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply';
+ P=[p];const en=p.lang==='en',y=+p.year+1,who=p.sign.trim()||'Uka',hope=p.wishMode==='hope',key=hope?'hopeReply':'reply',full=!!p[key].trim(); // full: both halves came in the link, so there is nothing to fill in
 // every line on the page comes in Chinese and English; the card itself keeps the language Uka chose
  const T={ask:hope?[`${who} 许好愿了。${y} 年，你自己的愿望是什么？`,`${who} made a wish. What is yours for ${y}?`]:[`${y} 年，你想和 ${who} 一起做什么？`,`What do you want us to do together in ${y}?`],ph:hope?'你自己的愿望 Your own wish':'一件想一起做的事 Something for us',
   send:['保存祝福','Save the card'],doneT:['写好啦！保存下来，发回给 '+who+' 吧',`All done! Save it and send it back to ${who}`],hold:['长按上面的卡片，保存到相册，或直接转发给 '+who,`Press and hold the card to save it or forward it to ${who}`],get:['下载图片','Download'],share:['保存或发送','Save or send'],got:['下载好了，去聊天里发给 '+who+' 吧',`Downloaded. Now send it to ${who} in your chat`],back:['再改一下','Edit'],hint2:['点下面的按钮存成图片，再发给 '+who,`Download it below, then send it to ${who}`],copy:['复制我写的话','Copy my answer'],ok:['复制好了 ✓','Copied ✓'],play:['播放动画和音乐','Play with music'],stop:['停止','Stop'],
   hint:[`写下来，就会出现在卡片上，然后发回给 ${who}。`,`Write yours and it appears on the card. Then send it back to ${who}.`],
   done:['写好了就点“保存祝福”。','When you are happy with it, tap Save the card.'],
   copied:[`复制好了，回到聊天里粘贴给 ${who}。`,`Copied. Paste it in your chat with ${who}.`]};
+ if(full){const to=p.name.trim();Object.assign(T,{ask:hope?[`${to?to+'，':''}我们 ${y} 年的愿望都在这里了 ✓`,`Our wishes for ${y} are both here ✓`]:[`${to?to+'，':''}我们 ${y} 年约好了 ✓`,`It is a deal for ${y} ✓`],hint:['点“保存祝福”，把卡片留下来。','Tap Save the card to keep it.'],doneT:['这张卡送给你，保存下来吧','This card is yours to keep'],hold:['长按上面的卡片，保存到相册','Press and hold the card to save it'],hint2:['点下面的按钮存成图片','Download it below'],got:['下载好了 ✓','Downloaded ✓'],back:['返回','Back']});T.done=T.hint;$('mine').hidden=$('copyIt').hidden=true}
  const put=(i,t)=>{const e=$(i);e.textContent='';t.forEach((v,n)=>{const c=document.createElement('span');c.lang=n?'en':'zh-CN';c.textContent=v;e.append(c)})};
  document.title=`${who} 给你的新年贺卡 A New Year card from ${who}`;
  put('ask',T.ask);$('wish').placeholder=T.ph;put('play',T.play);put('note',T.hint);
- const keep='card:'+location.hash.slice(1);try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
+ const keep='card:'+location.hash.slice(1);if(!full)try{p[key]=(localStorage.getItem(keep)||'').slice(0,40)}catch(e){}
  $('wish').value=p[key];
  let blob,id=0,tm,src='';
  async function draw(){const n=++id,b=await make({...p});if(n!==id)return;blob=b;await new Promise(ok=>{const r=new FileReader;r.onload=()=>{if(n===id)$('card').src=src=r.result;ok()};r.readAsDataURL(b)});$('card').alt=document.title+'. '+words(p,en?'en':'zh')+' '+(hope?p.hopeZh||p.hopeEn:p.wishZh||p.wishEn)}
@@ -257,7 +258,7 @@ else{
  const ready=()=>{$('send').disabled=!p[key].trim();put('note',p[key].trim()?T.done:T.hint)};
  $('wish').oninput=e=>{film?.stop();p[key]=e.target.value;try{localStorage.setItem(keep,p[key])}catch(e){}ready();$('send').disabled=true;clearTimeout(tm);tm=setTimeout(()=>draw().finally(()=>{$('send').disabled=!p[key].trim()}),250)};
  $('send').onclick=async()=>{film?.stop();clearTimeout(tm);$('send').disabled=true;try{await draw()}finally{$('send').disabled=false}$('final').src=src;$('final').alt=$('card').alt;put('how',phone?T.hold:T.hint2);$('done').showModal();$('done').scrollTop=0};
- $('back').onclick=()=>{$('done').close();$('wish').focus()};
+ $('back').onclick=()=>{$('done').close();if(!full)$('wish').focus()};
  $('get').onclick=async()=>{if(can){try{await navigator.share({files:[file()]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='New Year card.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);put('how',T.got)};
  $('copyIt').onclick=async()=>{const w=document.createElement('textarea'),t=p[key].trim();w.value=t;w.style.cssText='position:fixed;top:0;opacity:0';$('done').append(w);w.select();w.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}w.remove();
